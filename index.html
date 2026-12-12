@@ -92,6 +92,20 @@ label{display:block;font-size:12px;color:var(--mut);margin-bottom:5px;text-trans
 .selrow select{width:auto;padding:5px 8px;font-size:13px}
 .sell{margin-top:8px;width:100%}
 .warn{color:var(--yel)}
+.nav{position:sticky;top:57px;z-index:9;background:rgba(13,17,23,.95);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);display:flex;justify-content:center;gap:6px;padding:8px 12px}
+.nav button{flex:1;max-width:260px;background:transparent;border:0;border-bottom:3px solid transparent;border-radius:8px 8px 0 0;color:var(--mut);font-size:15px;padding:10px 14px}
+.nav button.on{color:var(--acc);border-bottom-color:var(--acc);background:var(--card)}
+.nav button.main{font-weight:800}
+.view{display:none}.view.on{display:block}
+.strip{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+.strip div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 14px;font-size:13px;color:var(--mut)}
+.strip b{color:var(--txt);margin-left:4px;font-size:15px}
+.lst{display:flex;flex-direction:column;gap:8px}
+.lst .li{display:flex;justify-content:space-between;gap:10px;font-size:14px;padding:6px 0;border-bottom:1px dashed var(--line)}
+.lst .li:last-child{border:0}
+.lst .li span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.panels.two{grid-template-columns:1fr 1fr}
+@media(max-width:700px){.panels.two{grid-template-columns:1fr}}
 .fab{position:fixed;right:20px;bottom:20px;width:60px;height:60px;border-radius:50%;font-size:30px;padding:0;box-shadow:0 8px 24px #22c55e55;z-index:20}
 </style>
 </head>
@@ -99,17 +113,19 @@ label{display:block;font-size:12px;color:var(--mut);margin-bottom:5px;text-trans
 <header>
   <h1>💸 Bri<span>que</span></h1>
   <div class="sp"></div>
+  <button class="sm" id="btnUpd" title="Buscar a versão mais recente do app">🔄 Atualizar</button>
   <button class="sm" id="btnCsv">📊 CSV</button>
   <button class="sm" id="btnExp">⬇ Backup</button>
   <button class="sm" id="btnImp">⬆ Restaurar</button>
   <input type="file" id="fileImp" accept=".json" hidden>
 </header>
+<nav class="nav" id="nav">
+  <button class="main on" data-v="prod">📦 Produtos</button>
+  <button data-v="dash">📊 Dashboard</button>
+</nav>
 
-<div class="wrap">
-  <div class="selrow" style="margin-bottom:10px"><span style="color:var(--mut);font-size:13px">Período:</span>
-    <select id="per"><option value="tudo">Tudo</option><option value="mes" selected>Este mês</option><option value="30">Últimos 30 dias</option><option value="ano">Este ano</option></select></div>
-  <div class="stats" id="stats"></div>
-  <div class="panels" id="panels"></div>
+<div class="wrap view on" id="vProd">
+  <div class="strip" id="strip"></div>
   <div class="tabs" id="tabs"></div>
   <div class="bar">
     <input id="q" placeholder="🔍 Buscar produto, cor, categoria...">
@@ -123,6 +139,14 @@ label{display:block;font-size:12px;color:var(--mut);margin-bottom:5px;text-trans
     </select>
   </div>
   <div class="grid" id="grid"></div>
+</div>
+
+<div class="wrap view" id="vDash">
+  <div class="selrow" style="margin-bottom:10px"><span style="color:var(--mut);font-size:13px">Período:</span>
+    <select id="per"><option value="tudo">Tudo</option><option value="mes" selected>Este mês</option><option value="30">Últimos 30 dias</option><option value="ano">Este ano</option></select></div>
+  <div class="stats" id="stats"></div>
+  <div class="panels" id="panels"></div>
+  <div class="panels two" id="panels2"></div>
 </div>
 
 <button class="pri fab" id="fab" title="Novo produto">+</button>
@@ -208,7 +232,9 @@ function render(){
     <div class="stat"><small>Vendidos no período</small><b>${v.length}</b></div>
     <div class="stat"><small>Dinheiro parado</small><b>${brl(estoque)}</b></div>
     <div class="stat"><small>Em estoque</small><b>${e.length}${parados?` <span class="warn" style="font-size:13px">· ${parados} parado${parados>1?'s':''} +30d</span>`:''}</b></div>`;
-  panels();
+  panels();panels2(v,e);
+  const mesLuc=items.filter(i=>vendido(i)&&(i.dVenda||'').startsWith(hoje().slice(0,7))).reduce((s,i)=>s+lucro(i),0);
+  $('strip').innerHTML=`<div>Lucro no mês <b class="${mesLuc>=0?'pos':'neg'}">${brl(mesLuc)}</b></div><div>Em estoque <b>${e.length}</b></div><div>Dinheiro parado <b>${brl(estoque)}</b></div>${parados?`<div class="warn">⚠ ${parados} parado${parados>1?'s':''} +30d</div>`:''}`;
   $('tabs').innerHTML=[['todos','Todos',items.length],['estoque','📦 Em estoque',e.length],['vendido','✅ Vendidos',items.length-e.length]]
     .map(([k,l,n])=>`<button class="tab ${filtro===k?'on':''}" data-k="${k}">${l} (${n})</button>`).join('');
   const q=$('q').value.toLowerCase().trim();
@@ -219,6 +245,16 @@ function render(){
   list.sort((a,b)=>o==='lucro'?lucro(b)-lucro(a):o==='pior'?lucro(a)-lucro(b):o==='nome'?a.nome.localeCompare(b.nome):o==='parado'?dias(b.dCompra)-dias(a.dCompra):(b.criado||0)-(a.criado||0));
   $('grid').innerHTML=list.length?list.map(card).join(''):
     `<div class="empty" style="grid-column:1/-1"><div>💸</div>${items.length?'Nada encontrado.':'Nenhum produto ainda.<br>Toque no <b>+</b> para cadastrar o primeiro!'}</div>`;
+}
+function panels2(v,e){
+  const by={};v.forEach(i=>by[i.cat]=(by[i.cat]||0)+lucro(i));
+  const cats=Object.entries(by).sort((a,b)=>b[1]-a[1]);
+  const top=[...v].sort((a,b)=>lucro(b)-lucro(a)).slice(0,5);
+  const old=[...e].sort((a,b)=>dias(b.dCompra)-dias(a.dCompra)).slice(0,5);
+  const li=(a,b,c)=>`<div class="li"><span>${a}</span><b class="${c||''}">${b}</b></div>`;
+  $('panels2').innerHTML=`<div class="panel"><h4>Lucro por categoria</h4><div class="lst">${cats.length?cats.map(([c,l])=>li((ICONS[c]||'📦')+' '+esc(c),(l>=0?'+':'')+brl(l),l>=0?'pos':'neg')).join(''):'<span style="color:var(--mut);font-size:14px">Sem vendas no período.</span>'}</div></div>
+  <div class="panel"><h4>Top 5 vendas</h4><div class="lst">${top.length?top.map(i=>li(esc(i.nome),'+'+brl(lucro(i)),lucro(i)>=0?'pos':'neg')).join(''):'<span style="color:var(--mut);font-size:14px">Sem vendas no período.</span>'}</div></div>
+  <div class="panel" style="grid-column:1/-1"><h4>Estoque há mais tempo</h4><div class="lst">${old.length?old.map(i=>li(esc(i.nome)+' · '+brl(custo(i)),dias(i.dCompra)+' dias',dias(i.dCompra)>30?'warn':'')).join(''):'<span style="color:var(--mut);font-size:14px">Estoque vazio.</span>'}</div></div>`;
 }
 function panels(){
   const now=new Date(), ms=[];
@@ -302,11 +338,25 @@ function resize(file){
 
 /* ---- eventos ---- */
 $('fab').onclick=()=>open_(null);
+function setView(v){
+  document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
+  $('vProd').classList.toggle('on',v==='prod');$('vDash').classList.toggle('on',v==='dash');
+  $('fab').style.display=v==='prod'?'':'none';st.set('brique.view',v);window.scrollTo(0,0);
+}
+$('nav').onclick=e=>{const b=e.target.closest('button');if(b)setView(b.dataset.v)};
 $('btnCancel').onclick=close_;
 $('ov').onclick=e=>{if(e.target===$('ov'))close_()};
 $('grid').onclick=e=>{const sb=e.target.closest('[data-sell]');if(sb)return open_(sb.dataset.sell,true);const c=e.target.closest('.item');if(c)open_(c.dataset.id)};
 $('per').onchange=render;$('cfil').onchange=render;
 $('btnDup').onclick=()=>{editId=null;$('mt').textContent='Novo produto (cópia)';$('btnDel').hidden=true;$('btnDup').hidden=true;$('venda').value='';$('dVenda').value='';$('dCompra').value=hoje();calc()};
+$('btnUpd').onclick=async()=>{
+  const b=$('btnUpd');b.textContent='⏳ Atualizando...';
+  try{
+    if('caches' in window){const ks=await caches.keys();await Promise.all(ks.map(k=>caches.delete(k)))}
+    if(navigator.serviceWorker){const rs=await navigator.serviceWorker.getRegistrations();await Promise.all(rs.map(r=>r.unregister()))}
+  }catch{}
+  location.replace(location.pathname+'?v='+Date.now());
+};
 $('btnCsv').onclick=()=>{
   const q=x=>'"'+String(x??'').replace(/"/g,'""')+'"';
   const rows=[['Produto','Categoria','Estado','Compra','Extras','Custo total','Venda','Lucro','Data compra','Data venda','Obs']];
@@ -346,6 +396,7 @@ $('fileImp').onchange=async e=>{
   e.target.value='';
 };
 render();
+setView('prod');
 </script>
 </body>
 </html>
