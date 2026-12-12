@@ -132,8 +132,6 @@ label{display:block;font-size:12px;color:var(--mut);margin-bottom:5px;text-trans
 </nav>
 
 <div class="wrap view on" id="vProd">
-  <div class="strip" id="strip"></div>
-  <div class="tabs" id="tabs"></div>
   <div class="bar">
     <input id="q" placeholder="🔍 Buscar produto, cor, categoria...">
     <select id="cfil"><option value="">Todas categorias</option></select>
@@ -149,6 +147,7 @@ label{display:block;font-size:12px;color:var(--mut);margin-bottom:5px;text-trans
 </div>
 
 <div class="wrap view" id="vDash">
+  <div class="strip" id="strip"></div>
   <div class="selrow" style="margin-bottom:10px"><span style="color:var(--mut);font-size:13px">Período:</span>
     <select id="per"><option value="tudo">Tudo</option><option value="mes" selected>Este mês</option><option value="30">Últimos 30 dias</option><option value="ano">Este ano</option></select></div>
   <div class="stats" id="stats"></div>
@@ -242,8 +241,6 @@ function render(){
   panels();panels2(v,e);
   const mesLuc=items.filter(i=>vendido(i)&&(i.dVenda||'').startsWith(hoje().slice(0,7))).reduce((s,i)=>s+lucro(i),0);
   $('strip').innerHTML=`<div>Lucro no mês <b class="${mesLuc>=0?'pos':'neg'}">${brl(mesLuc)}</b></div><div>Em estoque <b>${e.length}</b></div><div>Dinheiro parado <b>${brl(estoque)}</b></div>${parados?`<div class="warn">⚠ ${parados} parado${parados>1?'s':''} +30d</div>`:''}`;
-  $('tabs').innerHTML=[['todos','Todos',items.length],['estoque','📦 Em estoque',e.length],['vendido','✅ Vendidos',items.length-e.length]]
-    .map(([k,l,n])=>`<button class="tab ${filtro===k?'on':''}" data-k="${k}">${l} (${n})</button>`).join('');
   const q=$('q').value.toLowerCase().trim();
   let list=items.filter(i=>filtro==='todos'||(filtro==='vendido')===vendido(i));
   if($('cfil').value)list=list.filter(i=>i.cat===$('cfil').value);
@@ -370,7 +367,6 @@ $('btnCsv').onclick=()=>{
   items.forEach(i=>rows.push([i.nome,i.cat,i.estado,i.compra,custo(i)-(+i.compra||0),custo(i),vendido(i)?i.venda:'',vendido(i)?lucro(i):'',i.dCompra,i.dVenda,i.obs]));
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+rows.map(r=>r.map(q).join(';')).join('\n')],{type:'text/csv'}));
   a.download='brique-'+hoje()+'.csv';a.click();};
-$('tabs').onclick=e=>{const b=e.target.closest('.tab');if(b){filtro=b.dataset.k;render()}};
 $('q').oninput=render; $('ord').onchange=render;
 $('addEx').onclick=()=>exRow();
 $('cores').onclick=e=>{const i=e.target.closest('i');if(i){cur.cor=i.dataset.c;drawCores()}};
