@@ -149,7 +149,6 @@ label{display:block;font-size:12px;color:var(--mut);margin-bottom:5px;text-trans
 </div>
 
 <div class="wrap view" id="vDash">
-  <div class="strip" id="strip"></div>
   <div class="selrow" style="margin-bottom:10px"><span style="color:var(--mut);font-size:13px">Período:</span>
     <select id="per"><option value="tudo">Tudo</option><option value="mes" selected>Este mês</option><option value="30">Últimos 30 dias</option><option value="ano">Este ano</option></select></div>
   <div class="stats" id="stats"></div>
@@ -241,8 +240,6 @@ function render(){
     <div class="stat"><small>Dinheiro parado</small><b>${brl(estoque)}</b></div>
     <div class="stat"><small>Em estoque</small><b>${e.length}${parados?` <span class="warn" style="font-size:13px">· ${parados} parado${parados>1?'s':''} +30d</span>`:''}</b></div>`;
   panels();panels2(v,e);
-  const mesLuc=items.filter(i=>vendido(i)&&(i.dVenda||'').startsWith(hoje().slice(0,7))).reduce((s,i)=>s+lucro(i),0);
-  $('strip').innerHTML=`<div>Lucro no mês <b class="${mesLuc>=0?'pos':'neg'}">${brl(mesLuc)}</b></div><div>Em estoque <b>${e.length}</b></div><div>Dinheiro parado <b>${brl(estoque)}</b></div>${parados?`<div class="warn">⚠ ${parados} parado${parados>1?'s':''} +30d</div>`:''}`;
   const q=$('q').value.toLowerCase().trim();
   let list=items.filter(i=>filtro==='todos'||(filtro==='vendido')===vendido(i));
   if($('cfil').value)list=list.filter(i=>i.cat===$('cfil').value);
