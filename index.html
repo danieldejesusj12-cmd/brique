@@ -19,11 +19,14 @@
 *{box-sizing:border-box;margin:0;padding:0}
 html{touch-action:manipulation;-webkit-text-size-adjust:100%}
 input,select,textarea{font-size:16px!important;touch-action:manipulation}
-body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--txt);min-height:100vh;padding-bottom:90px}
-header{position:sticky;top:0;z-index:10;background:rgba(13,17,23,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);padding:14px 18px;display:flex;align-items:center;gap:12px}
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--txt);min-height:100vh;padding-bottom:calc(90px + env(safe-area-inset-bottom))}
+header{background:rgba(13,17,23,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);padding:calc(14px + env(safe-area-inset-top)) calc(18px + env(safe-area-inset-right)) 14px calc(18px + env(safe-area-inset-left));display:flex;align-items:center;gap:12px}
 header h1{font-size:20px;font-weight:800;letter-spacing:-.3px}
 header h1 span{color:var(--acc)}
 header .sp{flex:1}
+header h1{white-space:nowrap}
+header button{white-space:nowrap}
+@media(max-width:560px){header{gap:8px!important}header .t{display:none}header button{padding:8px 10px;font-size:16px}}
 .wrap{max-width:1100px;margin:0 auto;padding:18px}
 button{font:inherit;cursor:pointer;border:0;border-radius:10px;padding:10px 16px;font-weight:600;color:var(--txt);background:var(--card2);border:1px solid var(--line)}
 button:hover{border-color:var(--mut)}
@@ -61,7 +64,7 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--acc);border-colo
 .empty{text-align:center;color:var(--mut);padding:60px 20px;border:2px dashed var(--line);border-radius:16px}
 .empty div{font-size:48px;margin-bottom:8px}
 /* modal */
-.ov{position:fixed;inset:0;background:#000b;display:none;align-items:flex-start;justify-content:center;overflow:auto;padding:20px 12px;z-index:50}
+.ov{position:fixed;inset:0;padding-top:max(20px,env(safe-area-inset-top))!important;background:#000b;display:none;align-items:flex-start;justify-content:center;overflow:auto;padding:20px 12px;z-index:50}
 .ov.on{display:flex}
 .modal{background:var(--card);border:1px solid var(--line);border-radius:18px;width:100%;max-width:620px;padding:20px;margin:auto}
 .modal h2{margin-bottom:14px;font-size:19px}
@@ -101,7 +104,8 @@ label{display:block;font-size:12px;color:var(--mut);margin-bottom:5px;text-trans
 .selrow select{width:auto;padding:5px 8px;font-size:13px}
 .sell{margin-top:8px;width:100%}
 .warn{color:var(--yel)}
-.nav{position:sticky;top:57px;z-index:9;background:rgba(13,17,23,.95);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);display:flex;justify-content:center;gap:6px;padding:8px 12px}
+.top{position:sticky;top:0;z-index:10}
+.nav{background:rgba(13,17,23,.95);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);display:flex;justify-content:center;gap:6px;padding:8px 12px}
 .nav button{flex:1;max-width:260px;background:transparent;border:0;border-bottom:3px solid transparent;border-radius:8px 8px 0 0;color:var(--mut);font-size:15px;padding:10px 14px}
 .nav button.on{color:var(--acc);border-bottom-color:var(--acc);background:var(--card)}
 .nav button.main{font-weight:800}
@@ -115,23 +119,25 @@ label{display:block;font-size:12px;color:var(--mut);margin-bottom:5px;text-trans
 .lst .li span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .panels.two{grid-template-columns:1fr 1fr}
 @media(max-width:700px){.panels.two{grid-template-columns:1fr}}
-.fab{position:fixed;right:20px;bottom:20px;width:60px;height:60px;border-radius:50%;font-size:30px;padding:0;box-shadow:0 8px 24px #22c55e55;z-index:20}
+.fab{position:fixed;right:calc(20px + env(safe-area-inset-right));bottom:calc(20px + env(safe-area-inset-bottom));width:60px;height:60px;border-radius:50%;font-size:30px;padding:0;box-shadow:0 8px 24px #22c55e55;z-index:20}
 </style>
 </head>
 <body>
+<div class="top">
 <header>
   <h1>💸 Bri<span>que</span></h1>
   <div class="sp"></div>
-  <button class="sm" id="btnUpd" title="Buscar a versão mais recente do app">🔄 Atualizar</button>
-  <button class="sm" id="btnCsv">📊 CSV</button>
-  <button class="sm" id="btnExp">⬇ Backup</button>
-  <button class="sm" id="btnImp">⬆ Restaurar</button>
+  <button class="sm" id="btnUpd" title="Buscar a versão mais recente do app">🔄<span class="t"> Atualizar</span></button>
+  <button class="sm" id="btnCsv" title="Exportar planilha CSV">📊<span class="t"> CSV</span></button>
+  <button class="sm" id="btnExp" title="Salvar backup">⬇<span class="t"> Backup</span></button>
+  <button class="sm" id="btnImp" title="Restaurar backup">⬆<span class="t"> Restaurar</span></button>
   <input type="file" id="fileImp" accept=".json" hidden>
 </header>
 <nav class="nav" id="nav">
   <button class="main on" data-v="prod">📦 Produtos</button>
   <button data-v="dash">📊 Dashboard</button>
 </nav>
+</div>
 
 <div class="wrap view on" id="vProd">
   <div class="bar">
