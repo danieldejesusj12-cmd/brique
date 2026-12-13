@@ -243,6 +243,8 @@ details.help b{color:var(--txt)}
         <select id="cat"><option>Celular</option><option>Notebook</option><option>Console / Games</option><option>Fone / Áudio</option><option>Smartwatch</option><option>Tablet</option><option>Acessório</option><option>Outro</option></select>
       </div>
       <div id="memW" class="full"><label>Memória</label><div class="chips" id="memChips"></div><input type="hidden" id="mem"></div>
+      <div id="sisW" class="full"><label>Sistema</label><div class="chips" id="sisChips"></div><input type="hidden" id="sis"></div>
+      <div id="batW" class="full"><label>Bateria (%)</label><input id="bat" type="number" inputmode="numeric" min="0" max="100" step="1" placeholder="Ex: 87"></div>
       <div><label>Estado</label>
         <select id="estado"><option>Seminovo</option><option>Novo</option><option>Defeito</option></select>
       </div>
@@ -337,7 +339,7 @@ function render(){
   const q=$('q').value.toLowerCase().trim();
   let list=items.filter(i=>filtro==='todos'||(filtro==='vendido')===vendido(i));
   if($('cfil').value)list=list.filter(i=>i.cat===$('cfil').value);
-  if(q)list=list.filter(i=>[i.nome,i.cat,i.mem,i.estado,i.obs].join(' ').toLowerCase().includes(q));
+  if(q)list=list.filter(i=>[i.nome,i.cat,i.mem,i.sistema,i.estado,i.obs].join(' ').toLowerCase().includes(q));
   const o=$('ord').value;
   list.sort((a,b)=>o==='lucro'?lucro(b)-lucro(a):o==='pior'?lucro(a)-lucro(b):o==='nome'?a.nome.localeCompare(b.nome):o==='parado'?dias(b.dCompra)-dias(a.dCompra):(b.criado||0)-(a.criado||0));
   $('grid').innerHTML=list.length?list.map(card).join(''):
@@ -379,7 +381,7 @@ function card(i){
     </div>
     <div class="info">
       <h3>${esc(i.nome)}</h3>
-      <div class="meta">${esc(i.cat)}${i.mem?' · '+esc(i.mem):''} · ${esc(i.estado)} · ${vd?'vendido em '+(i.dVenda?i.dVenda.split('-').reverse().join('/'):'—'):(dias(i.dCompra)>30?`<span class="warn">parado há ${dias(i.dCompra)}d</span>`:`há ${dias(i.dCompra)}d em estoque`)}</div>
+      <div class="meta">${esc(i.cat)}${i.mem?' · '+esc(i.mem):''}${i.sistema?' · '+esc(i.sistema):''}${i.sistema==='iPhone'&&i.bateria!==''&&i.bateria!=null?' · 🔋'+esc(i.bateria)+'%':''} · ${esc(i.estado)} · ${vd?'vendido em '+(i.dVenda?i.dVenda.split('-').reverse().join('/'):'—'):(dias(i.dCompra)>30?`<span class="warn">parado há ${dias(i.dCompra)}d</span>`:`há ${dias(i.dCompra)}d em estoque`)}</div>
       <div class="row"><span>Comprei</span><b>${brl(+i.compra||0)}</b></div>
       <div class="row"><span>Extras</span><b>${brl(custo(i)-(+i.compra||0))}</b></div>
       ${vd?`<div class="row"><span>Vendi</span><b>${brl(+i.venda)}</b></div>
@@ -409,7 +411,13 @@ const MEMS=['64GB','128GB','256GB','512GB','1TB'];
 function drawMem(){const v=$('mem').value;const l=v&&!MEMS.includes(v)?[v,...MEMS]:MEMS;
   $('memChips').innerHTML=l.map(m=>`<button type="button" class="chip ${m===v?'on':''}" data-m="${m}">${m}</button>`).join('')}
 $('memChips').onclick=e=>{const c=e.target.closest('.chip');if(!c)return;$('mem').value=$('mem').value===c.dataset.m?'':c.dataset.m;drawMem()};
-const memShow=()=>{$('memW').style.display=COM_MEM.includes($('cat').value)?'':'none'};
+const SIS=['Android','iPhone'];
+function drawSis(){const v=$('sis').value;$('sisChips').innerHTML=SIS.map(m=>`<button type="button" class="chip ${m===v?'on':''}" data-s="${m}">${m}</button>`).join('')}
+$('sisChips').onclick=e=>{const c=e.target.closest('.chip');if(!c)return;$('sis').value=$('sis').value===c.dataset.s?'':c.dataset.s;drawSis();memShow()};
+const memShow=()=>{const cel=$('cat').value==='Celular';
+  $('memW').style.display=COM_MEM.includes($('cat').value)?'':'none';
+  $('sisW').style.display=cel?'':'none';
+  $('batW').style.display=cel&&$('sis').value==='iPhone'?'':'none'};
 function open_(id,foco){
   editId=id;
   const i=id?items.find(x=>x.id===id):null;
@@ -419,7 +427,7 @@ function open_(id,foco){
   $('compra').value=i?.compra??''; $('dCompra').value=i?.dCompra||hoje();
   $('venda').value=i?.venda??''; $('dVenda').value=i?.dVenda||''; $('obs').value=i?.obs||'';
   $('extras').innerHTML=''; (i?.extras||[]).forEach(exRow);
-  $('mem').value=i?.mem||'';drawMem();memShow();$('btnDel').hidden=!i; $('btnDup').hidden=!i; setFoto(); calc();
+  $('mem').value=i?.mem||'';$('sis').value=i?.sistema||'';$('bat').value=i?.bateria??'';drawMem();drawSis();memShow();$('btnDel').hidden=!i; $('btnDup').hidden=!i; setFoto(); calc();
   $('ov').classList.add('on');
   if(foco){$('venda').focus();$('venda').scrollIntoView({block:'center'})}
 }
@@ -497,7 +505,7 @@ $('btnDel').onclick=()=>{if(confirm('Excluir este produto? Não dá para desfaze
 $('form').onsubmit=e=>{
   e.preventDefault();
   const extras=[...$('extras').querySelectorAll('.ex')].map(r=>({desc:r.children[0].value.trim(),valor:+r.children[1].value||0})).filter(x=>x.desc||x.valor);
-  const d={nome:$('nome').value.trim(),cat:$('cat').value,mem:COM_MEM.includes($('cat').value)?$('mem').value:'',estado:$('estado').value,cor:cur.cor,foto:cur.foto,
+  const d={nome:$('nome').value.trim(),cat:$('cat').value,mem:COM_MEM.includes($('cat').value)?$('mem').value:'',sistema:$('cat').value==='Celular'?$('sis').value:'',bateria:$('cat').value==='Celular'&&$('sis').value==='iPhone'?$('bat').value:'',estado:$('estado').value,cor:cur.cor,foto:cur.foto,
     compra:+$('compra').value||0,dCompra:$('dCompra').value,extras,venda:$('venda').value,dVenda:$('dVenda').value,obs:$('obs').value.trim()};
   if(editId){const i=items.find(x=>x.id===editId);Object.assign(i,d)}
   else items.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),criado:Date.now(),...d});
