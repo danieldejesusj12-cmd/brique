@@ -298,7 +298,6 @@ html.claro .saldo.neg small{color:#b91c1c}
     <div class="f">
       <div class="full"><label>Preço de venda (R$) *</label><input id="vp" class="money" type="tel" inputmode="numeric" autocomplete="off" placeholder="0,00"></div>
       <div class="full" id="vqW"><label>Quantidade vendida</label><div class="step"><button type="button" id="vqm" aria-label="Menos">−</button><input id="vq" type="tel" inputmode="numeric" maxlength="4" value="1" aria-label="Quantidade vendida"><button type="button" id="vqp" aria-label="Mais">+</button></div><small id="vqMax" style="color:var(--mut);font-size:12px;display:block;margin-top:6px"></small></div>
-      <div class="full" id="vsug"></div>
       <div class="full"><label>Data da venda</label><input id="vd" type="date"></div>
       <div class="full calc"><span id="vcL">Lucro</span><b id="vcV">—</b></div>
     </div>
@@ -515,10 +514,9 @@ function applyOpen(){document.querySelectorAll('.item.open').forEach(c=>fotoAnim
 window.addEventListener('resize',()=>{document.querySelectorAll('.item').forEach(c=>fotoAnim(c,c.classList.contains('open'),true))});
 function card(i){
   const vd=vendido(i), l=lucro(i), open=abertos.has(i.id), C=custo(i), q=qt(i), un=q>1?' (por un.)':'';
-  const sug=cfg.margem>0?Math.ceil(C*(1+cfg.margem/100)):0;
   const mine=+i.preco>0?+i.preco:0;
-  const preco=vd?brl(+i.venda):(mine?brl(mine):(sug?brl(sug):'—'));
-  const rot=vd?'vendido':(mine?'preço de venda':(sug?'sugerido':'em estoque'));
+  const preco=vd?brl(+i.venda):(mine?brl(mine):'—');
+  const rot=vd?'vendido':(mine?'preço de venda':'em estoque');
   const abaixo=vd&&C&&l/(C*q)*100<cfg.margem;
   return `<div class="item ${open?'open':''}" data-id="${i.id}">
     <div class="ph2">${i.foto?`<img class="pimg${i.fr&&+i.fr<.5?' wide':''}" src="${i.foto}" alt="">`:icone(i.cat)}
@@ -539,7 +537,7 @@ function card(i){
         <div class="row"><span>Custo total${un}</span><b>${brl(C)}</b></div>${q>1?`<div class="row"><span>Custo total (${q} un.)</span><b>${brl(C*q)}</b></div>`:''}
         ${vd?`<div class="row"><span>Vendi${un}</span><b>${brl(+i.venda)}</b></div>
           <div class="lucro"><span class="meta ${abaixo?'warn':''}">Lucro${q>1?' ('+q+' un.)':''} · ${pct(C?l/(C*q)*100:0)}${abaixo?' ⚠ abaixo da meta':''}</span><b class="${l>=0?'pos':'neg'}">${l>=0?'+':''}${brl(l)}</b></div>`
-          :`${mine?`<div class="row"><span>Preço de venda</span><b>${brl(mine)}</b></div><div class="row"><span>Lucro previsto${q>1?' ('+q+' un.)':''}</span><b class="${mine-C>=0?'pos':'neg'}">${mine-C>=0?'+':''}${brl((mine-C)*q)}${C?' · '+pct((mine-C)/C*100):''}</b></div>`:''}${sug?`<div class="row"><span>Sugestão (${cfg.margem}%)</span><b>${brl(sug)}</b></div>`:''}`}
+          :`${mine?`<div class="row"><span>Preço de venda</span><b>${brl(mine)}</b></div><div class="row"><span>Lucro previsto${q>1?' ('+q+' un.)':''}</span><b class="${mine-C>=0?'pos':'neg'}">${mine-C>=0?'+':''}${brl((mine-C)*q)}${C?' · '+pct((mine-C)/C*100):''}</b></div>`:''}`}
         <div class="dact"><button type="button" class="sm" data-edit="${i.id}">✏️ Editar</button>${vd?`<button type="button" class="sm" data-sell="${i.id}">💰 Editar venda</button>`:''}</div>
       </div></div></div>
     </div></div>`;
@@ -707,8 +705,6 @@ const vK=()=>{const it=items.find(x=>x.id===vId);if(!it||vendido(it))return it?q
 function calcV(){
   const it=items.find(x=>x.id===vId);if(!it)return;const C=custo(it),p=money($('vp').value),k=vK(),l=(p-C)*k;
   $('vcL').textContent='Lucro'+(k>1?` (${k} un.)`:'');$('vcV').textContent=p?(l>=0?'+':'')+brl(l):'—';$('vcV').className=p?(l>=0?'pos':'neg'):'';
-  const sv=cfg.margem>0?Math.ceil(C*(1+cfg.margem/100)):0;
-  $('vsug').innerHTML=sv?`<button type="button" class="sugb" data-v="${sv}">💡 Sugestão p/ ${cfg.margem}% de margem: <b>${brl(sv)}</b>${k>1?' por un.':''} · toque para usar</button>`:'';
 }
 function openV(id){
   const it=items.find(x=>x.id===id);if(!it)return;vId=id;const sold=vendido(it),q=qt(it);
@@ -722,7 +718,6 @@ const setVQ=d=>{const it=items.find(x=>x.id===vId);if(!it)return;$('vq').value=M
 $('vqm').onclick=()=>setVQ(-1);$('vqp').onclick=()=>setVQ(1);$('vq').oninput=calcV;
 const closeV=()=>$('ovV').classList.remove('on');
 $('vp').oninput=calcV;
-$('vsug').onclick=e=>{const b=e.target.closest('[data-v]');if(b){$('vp').value=fmtIn(b.dataset.v);calcV()}};
 $('btnXV').onclick=closeV;$('btnCV').onclick=closeV;$('ovV').onclick=e=>{if(e.target===$('ovV'))closeV()};
 $('btnUndo').onclick=()=>{const it=items.find(x=>x.id===vId);if(it&&confirm('Desfazer a venda? O produto volta para o estoque e o valor sai do caixa.')){it.vendido=false;it.venda='';it.dVenda='';save();closeV();render()}};
 $('formV').onsubmit=e=>{
