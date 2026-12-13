@@ -192,6 +192,15 @@ html.claro .saldo.neg small{color:#b91c1c}
 .dact{display:flex;gap:8px;margin-top:8px}
 .dact button{flex:1}
 .priv .pr b{filter:blur(8px)}
+.ph2{aspect-ratio:2/1;background:var(--card2) center/cover no-repeat;display:flex;align-items:center;justify-content:center;font-size:48px;position:relative}
+.ph2 .badge{position:absolute;top:10px;left:10px;font-size:11px;font-weight:700;padding:4px 9px;border-radius:99px;background:#000a;backdrop-filter:blur(4px)}
+.ph2 .badge.v{background:var(--acc);color:#04210f}
+.ph2 .badge.e{background:var(--yel);color:#2a1a00}
+.sellpill{position:absolute;top:8px;right:8px;background:var(--acc);color:#04210f;border:0;border-radius:99px;padding:8px 14px;font-size:13px;font-weight:800;box-shadow:0 4px 14px #0008}
+.item .top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.item .top h3{font-size:16px;line-height:1.25}
+.item .top .mem{color:var(--mut);font-size:13px;margin-top:2px}
+.item .more{width:100%;margin-top:8px}
 .fab{position:fixed;right:calc(20px + env(safe-area-inset-right));bottom:calc(20px + env(safe-area-inset-bottom));width:60px;height:60px;border-radius:50%;font-size:30px;padding:0;box-shadow:0 8px 24px var(--accdim);z-index:20}
 </style>
 </head>
@@ -261,6 +270,21 @@ html.claro .saldo.neg small{color:#b91c1c}
 
 <div class="wrap view" id="vCfg"><div id="cfgBody"></div></div>
 
+<div class="ov" id="ovV">
+  <form class="modal" id="formV" style="max-width:420px">
+    <div class="mh"><h2 id="vt">Item vendido</h2><button type="button" class="x" id="btnXV" aria-label="Fechar">✕</button></div>
+    <div id="vNome" style="font-weight:700"></div>
+    <div id="vCusto" style="color:var(--mut);font-size:13px;margin:2px 0 12px"></div>
+    <div class="f">
+      <div class="full"><label>Preço de venda (R$) *</label><input id="vp" class="money" type="tel" inputmode="numeric" autocomplete="off" placeholder="0,00"></div>
+      <div class="full" id="vsug"></div>
+      <div class="full"><label>Data da venda</label><input id="vd" type="date"></div>
+      <div class="full calc"><span id="vcL">Lucro</span><b id="vcV">—</b></div>
+    </div>
+    <div class="act"><button type="submit" class="pri">✅ Confirmar venda</button><button type="button" id="btnCV">Cancelar</button><button type="button" class="dng" id="btnUndo" hidden>↩ Desfazer venda</button></div>
+  </form>
+</div>
+
 <div class="ov" id="ovM">
   <form class="modal" id="formM" style="max-width:420px">
     <div class="mh"><h2 id="mmt">Depósito</h2><button type="button" class="x" id="btnXM" aria-label="Fechar">✕</button></div>
@@ -306,9 +330,6 @@ html.claro .saldo.neg small{color:#b91c1c}
         <div class="extras" id="extras"></div>
         <button type="button" class="sm" id="addEx" style="margin-top:8px">+ Adicionar custo</button>
       </div>
-      <div class="full"><label>Situação</label><div class="chips" id="stChips"></div><input type="hidden" id="sit" value="0"></div>
-      <div class="full" id="vendaW"><label>Preço de venda (R$) *</label><input id="venda" class="money" type="tel" inputmode="numeric" autocomplete="off" placeholder="0,00"></div>
-      <div class="full" id="dvW"><label>Data da venda</label><input id="dVenda" type="date"></div>
       <div class="full sug" id="sug"></div>
       <div class="full"><label>Observações</label><textarea id="obs" rows="2" placeholder="IMEI, de quem comprou, comprador, garantia..."></textarea></div>
       <div class="full calc"><span id="calcL">Lucro estimado</span><b id="calcV">R$ 0,00</b></div>
@@ -455,25 +476,27 @@ function card(i){
   const rot=vd?'vendido':(sug?'sugerido':'em estoque');
   const abaixo=vd&&C&&l/C*100<cfg.margem;
   return `<div class="item ${open?'open':''}" data-id="${i.id}">
-    <div class="head" data-tog="1" role="button" aria-expanded="${open}">
-      <div class="th" style="${i.foto?`background-image:url(${i.foto})`:''}">${i.foto?'':icone(i.cat)}</div>
-      <div class="nm"><h3>${esc(i.nome)}</h3>${i.mem?`<div class="mem">${esc(i.mem)}</div>`:''}</div>
-      <div class="pr"><b class="${vd?'pos':''}">${preco}</b><small>${rot}</small></div>
-      <span class="chev">▾</span>
+    <div class="ph2" style="${i.foto?`background-image:url(${i.foto})`:''}">${i.foto?'':icone(i.cat)}
+      <span class="badge ${vd?'v':'e'}">${vd?'VENDIDO':'EM ESTOQUE'}</span>
+      ${vd?'':`<button type="button" class="sellpill" data-sell="${i.id}">💰 Item vendido</button>`}
     </div>
-    <div class="det"><div class="dd">
-      ${i.foto?`<div class="ph" style="background-image:url(${i.foto})"></div>`:''}
-      <div class="meta">${vd?'✅ Vendido em '+(i.dVenda?i.dVenda.split('-').reverse().join('/'):'—'):'📦 Em estoque'} · ${esc(i.cat)}${i.mem?' · '+esc(i.mem):''}${i.sistema?' · '+esc(i.sistema):''}${i.sistema==='iPhone'&&i.bateria!==''&&i.bateria!=null?' · 🔋'+esc(i.bateria)+'%':''} · ${esc(i.estado)}</div>
-      ${!vd?`<div class="meta">${dias(i.dCompra)>cfg.dias?`<span class="warn">Parado há ${dias(i.dCompra)} dias</span>`:`Há ${dias(i.dCompra)} dias em estoque`}</div>`:''}
-      ${i.obs?`<div class="meta">📝 ${esc(i.obs)}</div>`:''}
-      <div class="row"><span>Comprei</span><b>${brl(+i.compra||0)}</b></div>
-      <div class="row"><span>Extras</span><b>${brl(C-(+i.compra||0))}</b></div>
-      <div class="row"><span>Custo total</span><b>${brl(C)}</b></div>
-      ${vd?`<div class="row"><span>Vendi</span><b>${brl(+i.venda)}</b></div>
-        <div class="lucro"><span class="meta ${abaixo?'warn':''}">Lucro · ${pct(C?l/C*100:0)}${abaixo?' ⚠ abaixo da meta':''}</span><b class="${l>=0?'pos':'neg'}">${l>=0?'+':''}${brl(l)}</b></div>`
-        :(sug?`<div class="row"><span>Sugestão (${cfg.margem}%)</span><b class="pos">${brl(sug)}</b></div>`:'')}
-      <div class="dact"><button class="sm" data-edit="${i.id}">✏️ Editar</button>${vd?'':`<button class="pri sm" data-sell="${i.id}">💰 Marcar como vendido</button>`}</div>
-    </div></div></div>`;
+    <div class="info">
+      <div class="top"><div><h3>${esc(i.nome)}</h3>${i.mem?`<div class="mem">${esc(i.mem)}</div>`:''}</div>
+        <div class="pr"><b class="${vd?'pos':''}">${preco}</b><small>${rot}</small></div></div>
+      <button type="button" class="sm more" data-more="1">${open?'Ver menos ▴':'Ver mais ▾'}</button>
+      <div class="det"><div class="dd">
+        <div class="meta">${vd?'✅ Vendido em '+(i.dVenda?i.dVenda.split('-').reverse().join('/'):'—'):'📦 Em estoque'} · ${esc(i.cat)}${i.mem?' · '+esc(i.mem):''}${i.sistema?' · '+esc(i.sistema):''}${i.sistema==='iPhone'&&i.bateria!==''&&i.bateria!=null?' · 🔋'+esc(i.bateria)+'%':''} · ${esc(i.estado)}</div>
+        ${!vd?`<div class="meta">${dias(i.dCompra)>cfg.dias?`<span class="warn">Parado há ${dias(i.dCompra)} dias</span>`:`Há ${dias(i.dCompra)} dias em estoque`}</div>`:''}
+        ${i.obs?`<div class="meta">📝 ${esc(i.obs)}</div>`:''}
+        <div class="row"><span>Comprei</span><b>${brl(+i.compra||0)}</b></div>
+        <div class="row"><span>Extras</span><b>${brl(C-(+i.compra||0))}</b></div>
+        <div class="row"><span>Custo total</span><b>${brl(C)}</b></div>
+        ${vd?`<div class="row"><span>Vendi</span><b>${brl(+i.venda)}</b></div>
+          <div class="lucro"><span class="meta ${abaixo?'warn':''}">Lucro · ${pct(C?l/C*100:0)}${abaixo?' ⚠ abaixo da meta':''}</span><b class="${l>=0?'pos':'neg'}">${l>=0?'+':''}${brl(l)}</b></div>`
+          :(sug?`<div class="row"><span>Sugestão (${cfg.margem}%)</span><b class="pos">${brl(sug)}</b></div>`:'')}
+        <div class="dact"><button type="button" class="sm" data-edit="${i.id}">✏️ Editar</button>${vd?`<button type="button" class="sm" data-sell="${i.id}">💰 Editar venda</button>`:''}</div>
+      </div></div>
+    </div></div>`;
 }
 
 /* ---- modal ---- */
@@ -491,11 +514,10 @@ function setFoto(){const p=$('pv');p.style.backgroundImage=cur.foto?`url(${cur.f
 function calc(){
   const compra=money($('compra').value);
   const ex=[...$('extras').querySelectorAll('.ex')].reduce((s,r)=>s+money(r.children[1].value),0);
-  const c=compra+ex, vv=$('sit').value==='1'?$('venda').value:'';
-  if(vv===''){ $('calcL').textContent='Custo total até agora'; $('calcV').textContent=brl(c); $('calcV').className=''; }
-  else{ const l=money(vv)-c; $('calcL').textContent='Lucro'; $('calcV').textContent=(l>=0?'+':'')+brl(l); $('calcV').className=l>=0?'pos':'neg'; }
+  const c=compra+ex;
+  $('calcL').textContent='Custo total';$('calcV').textContent=brl(c);$('calcV').className='';
   const sv=Math.ceil(c*(1+cfg.margem/100));
-  $('sug').innerHTML=cfg.margem>0&&c>0?`<button type="button" class="sugb" data-v="${sv}">💡 Sugestão p/ ${cfg.margem}% de margem: <b>${brl(sv)}</b> · toque para usar</button>`:'';
+  $('sug').innerHTML=cfg.margem>0&&c>0?`<div class="sugb" style="cursor:default">💡 Preço de venda sugerido (${cfg.margem}%): <b>${brl(sv)}</b></div>`:'';
 }
 const MEMS=['64GB','128GB','256GB','512GB','1TB'];
 function drawMem(){const v=$('mem').value;const l=v&&!MEMS.includes(v)?[v,...MEMS]:MEMS;
@@ -508,23 +530,17 @@ const memShow=()=>{const cel=$('cat').value==='Celular';
   $('memW').style.display=temMem($('cat').value)?'':'none';
   $('sisW').style.display=cel?'':'none';
   $('batW').style.display=cel&&$('sis').value==='iPhone'?'':'none'};
-const SITS=[['0','📦 Em estoque'],['1','✅ Vendido']];
-function drawSit(){const v=$('sit').value;$('stChips').innerHTML=SITS.map(([k,l])=>`<button type="button" class="chip ${k===v?'on':''}" data-t="${k}">${l}</button>`).join('')}
-function vendaShow(){const on=$('sit').value==='1';$('vendaW').style.display=$('dvW').style.display=on?'':'none'}
-function setSit(v,foco){$('sit').value=v;if(v==='1'&&!$('dVenda').value)$('dVenda').value=hoje();drawSit();vendaShow();calc();if(v==='1'&&foco){$('venda').focus()}}
-$('stChips').onclick=e=>{const c=e.target.closest('.chip');if(c)setSit(c.dataset.t,true)};
-function open_(id,foco){
+function open_(id){
   editId=id;
   const i=id?items.find(x=>x.id===id):null;
   cur={foto:i?.foto||'',cor:i?.cor||''};
   $('mt').textContent=i?'Editar produto':'Novo produto';
   $('nome').value=i?.nome||''; setCat(i?.cat||'Celular'); $('estado').value=i?.estado||cfg.estadoPad||'Seminovo';
   $('compra').value=fmtIn(i?.compra); $('dCompra').value=i?.dCompra||hoje();
-  $('venda').value=fmtIn(i?.venda); $('dVenda').value=i?.dVenda||''; $('sit').value=i&&vendido(i)?'1':'0'; $('obs').value=i?.obs||'';
+  $('obs').value=i?.obs||'';
   $('extras').innerHTML=''; (i?.extras||[]).forEach(exRow);
-  $('mem').value=i?.mem||'';$('sis').value=i?.sistema||'';$('bat').value=i?.bateria??'';drawMem();drawSis();memShow();drawSit();vendaShow();$('btnDel').hidden=!i; $('btnDup').hidden=!i; setFoto(); calc();
+  $('mem').value=i?.mem||'';$('sis').value=i?.sistema||'';$('bat').value=i?.bateria??'';drawMem();drawSis();memShow();$('btnDel').hidden=!i; $('btnDup').hidden=!i; setFoto(); calc();
   $('ov').classList.add('on');
-  if(foco){setSit('1',false);$('venda').focus();$('venda').scrollIntoView({block:'center'})}
 }
 const close_=()=>$('ov').classList.remove('on');
 
@@ -550,12 +566,13 @@ $('nav').onclick=e=>{const b=e.target.closest('button');if(b)setView(b.dataset.v
 $('btnCancel').onclick=close_;$('btnX').onclick=close_;
 $('ov').onclick=e=>{if(e.target===$('ov'))close_()};
 $('grid').onclick=e=>{
-  const sb=e.target.closest('[data-sell]');if(sb)return open_(sb.dataset.sell,true);
+  const sb=e.target.closest('[data-sell]');if(sb)return openV(sb.dataset.sell);
   const eb=e.target.closest('[data-edit]');if(eb)return open_(eb.dataset.edit);
-  const h=e.target.closest('.head');if(h){const it=h.parentElement,on=it.classList.toggle('open');h.setAttribute('aria-expanded',on);on?abertos.add(it.dataset.id):abertos.delete(it.dataset.id)}
+  const m=e.target.closest('[data-more]');if(m){const it=m.closest('.item'),on=it.classList.toggle('open');m.textContent=on?'Ver menos ▴':'Ver mais ▾';on?abertos.add(it.dataset.id):abertos.delete(it.dataset.id)}
 };
+
 $('per').onchange=render;$('cfil').onchange=render;
-$('btnDup').onclick=()=>{editId=null;$('mt').textContent='Novo produto (cópia)';$('btnDel').hidden=true;$('btnDup').hidden=true;$('venda').value='';$('dVenda').value='';$('sit').value='0';drawSit();vendaShow();$('dCompra').value=hoje();calc()};
+$('btnDup').onclick=()=>{editId=null;$('mt').textContent='Novo produto (cópia)';$('btnDel').hidden=true;$('btnDup').hidden=true;$('dCompra').value=hoje();calc()};
 /* Enter = proximo campo */
 const campos=()=>[...$('form').querySelectorAll('input:not([type=hidden]),textarea')].filter(e=>e.offsetParent!==null&&!e.disabled);
 let lastF=null,hideT=null;
@@ -637,6 +654,30 @@ $('vCfg').addEventListener('input',e=>{
   else if(t.id==='cfgMeta'){st.set('brique.meta',String(money(t.value)));render()}
   else if(t.id==='cfgNome'){cfg.nome=t.value;cfgSave();aplicaTema()}
 });
+/* ---- Venda ---- */
+let vId=null;
+function calcV(){
+  const it=items.find(x=>x.id===vId);if(!it)return;const C=custo(it),p=money($('vp').value),l=p-C;
+  $('vcL').textContent='Lucro';$('vcV').textContent=p?(l>=0?'+':'')+brl(l):'—';$('vcV').className=p?(l>=0?'pos':'neg'):'';
+  const sv=cfg.margem>0?Math.ceil(C*(1+cfg.margem/100)):0;
+  $('vsug').innerHTML=sv?`<button type="button" class="sugb" data-v="${sv}">💡 Sugestão p/ ${cfg.margem}% de margem: <b>${brl(sv)}</b> · toque para usar</button>`:'';
+}
+function openV(id){
+  const it=items.find(x=>x.id===id);if(!it)return;vId=id;const sold=vendido(it);
+  $('vt').textContent=sold?'Editar venda':'Item vendido';$('vNome').textContent=it.nome;$('vCusto').textContent='Custo total: '+brl(custo(it));
+  $('vp').value=sold?fmtIn(it.venda):'';$('vd').value=sold?(it.dVenda||hoje()):hoje();$('btnUndo').hidden=!sold;
+  calcV();$('ovV').classList.add('on');setTimeout(()=>$('vp').focus(),60);
+}
+const closeV=()=>$('ovV').classList.remove('on');
+$('vp').oninput=calcV;
+$('vsug').onclick=e=>{const b=e.target.closest('[data-v]');if(b){$('vp').value=fmtIn(b.dataset.v);calcV()}};
+$('btnXV').onclick=closeV;$('btnCV').onclick=closeV;$('ovV').onclick=e=>{if(e.target===$('ovV'))closeV()};
+$('btnUndo').onclick=()=>{const it=items.find(x=>x.id===vId);if(it&&confirm('Desfazer a venda? O produto volta para o estoque e o valor sai do caixa.')){it.vendido=false;it.venda='';it.dVenda='';save();closeV();render()}};
+$('formV').onsubmit=e=>{
+  e.preventDefault();const it=items.find(x=>x.id===vId),p=money($('vp').value);if(!it)return;
+  if(p<=0){alert('Informe o preço de venda.');$('vp').focus();return}
+  it.vendido=true;it.venda=String(p);it.dVenda=$('vd').value||hoje();save();closeV();render();
+};
 let mTipo='in';
 function openM(t){
   mTipo=t;$('mmt').textContent=t==='in'?'Depósito':t==='out'?'Retirada':'Saldo inicial';
@@ -675,22 +716,19 @@ $('btnCsv').onclick=()=>{
   a.download='brique-'+hoje()+'.csv';a.click();};
 $('q').oninput=render; $('ord').onchange=render;
 $('cat').onchange=memShow;
-$('sug').onclick=e=>{const b=e.target.closest('[data-v]');if(!b)return;setSit('1',false);$('venda').value=fmtIn(b.dataset.v);$('venda').dispatchEvent(new Event('input',{bubbles:true}))};
 $('addEx').onclick=()=>exRow();
 $('btnFoto').onclick=()=>$('foto').click();
 $('btnRmFoto').onclick=()=>{cur.foto='';setFoto()};
 $('foto').onchange=async e=>{const f=e.target.files[0];if(f){cur.foto=await resize(f);setFoto()}e.target.value=''};
-['compra','venda'].forEach(k=>$(k).oninput=calc);
+$('compra').oninput=calc;
 $('btnDel').onclick=()=>{if(confirm('Excluir este produto? Não dá para desfazer.')){items=items.filter(x=>x.id!==editId);save();close_();render()}};
 $('form').onsubmit=e=>{
   e.preventDefault();
-  const sold=$('sit').value==='1';
-  if(sold&&money($('venda').value)<=0){alert('Informe o preço de venda para marcar como vendido.');$('venda').focus();return}
   const extras=[...$('extras').querySelectorAll('.ex')].map(r=>({desc:r.children[0].value.trim(),valor:money(r.children[1].value)})).filter(x=>x.desc||x.valor);
   const d={nome:$('nome').value.trim(),cat:$('cat').value,mem:temMem($('cat').value)?$('mem').value:'',sistema:$('cat').value==='Celular'?$('sis').value:'',bateria:$('cat').value==='Celular'&&$('sis').value==='iPhone'?$('bat').value:'',estado:$('estado').value,cor:cur.cor,foto:cur.foto,
-    compra:money($('compra').value),dCompra:$('dCompra').value,extras,vendido:sold,venda:sold?String(money($('venda').value)):'',dVenda:sold?($('dVenda').value||hoje()):'',obs:$('obs').value.trim()};
+    compra:money($('compra').value),dCompra:$('dCompra').value,extras,obs:$('obs').value.trim()};
   if(editId){const i=items.find(x=>x.id===editId);Object.assign(i,d)}
-  else items.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),criado:Date.now(),...d});
+  else items.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),criado:Date.now(),vendido:false,venda:'',dVenda:'',...d});
   save();close_();render();
 };
 $('btnExp').onclick=()=>{
