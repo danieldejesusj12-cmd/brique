@@ -195,11 +195,13 @@ html.claro .saldo.neg small{color:#b91c1c}
 .dact{display:flex;gap:8px;margin-top:8px}
 .dact button{flex:1}
 .priv .pr b{filter:blur(8px)}
-.ph2{aspect-ratio:2/1;background:var(--card2) top center/cover no-repeat;transition:height .6s cubic-bezier(.22,1,.36,1);display:flex;align-items:center;justify-content:center;font-size:48px;position:relative}
-.ph2 .badge{position:absolute;top:10px;left:10px;font-size:11px;font-weight:700;padding:4px 9px;border-radius:99px;background:#000a;backdrop-filter:blur(4px)}
+.ph2{width:100%;aspect-ratio:2/1;background:var(--card2);overflow:hidden;transition:height .6s cubic-bezier(.22,1,.36,1);display:flex;align-items:center;justify-content:center;font-size:48px;position:relative}
+.pimg{position:absolute;left:0;top:0;width:100%;height:auto;display:block;max-width:none;pointer-events:none}
+.pimg.wide{height:100%;object-fit:cover;object-position:top}
+.ph2 .badge{z-index:1;position:absolute;top:10px;left:10px;font-size:11px;font-weight:700;padding:4px 9px;border-radius:99px;background:#000a;backdrop-filter:blur(4px)}
 .ph2 .badge.v{background:var(--acc);color:#04210f}
 .ph2 .badge.e{background:var(--yel);color:#2a1a00}
-.sellpill{position:absolute;top:8px;right:8px;background:var(--acc);color:#04210f;border:0;border-radius:99px;padding:8px 14px;font-size:13px;font-weight:800;box-shadow:0 4px 14px #0008}
+.sellpill{z-index:1;position:absolute;top:8px;right:8px;background:var(--acc);color:#04210f;border:0;border-radius:99px;padding:8px 14px;font-size:13px;font-weight:800;box-shadow:0 4px 14px #0008}
 .item .top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
 .item .top h3{font-size:16px;line-height:1.25}
 .item .top .mem{color:var(--mut);font-size:13px;margin-top:2px}
@@ -488,11 +490,13 @@ function ratioOf(it){
   if(!it.foto)return Promise.resolve(0);
   return new Promise(res=>{const im=new Image();im.onload=()=>{it.fr=im.height/im.width;try{save()}catch{}res(it.fr)};im.onerror=()=>res(0);im.src=it.foto});
 }
-const phAlvo=(ph,r,on)=>{const w=ph.clientWidth;return on?Math.min(Math.max(w*r,w/2),w*1.5):w/2};
+const phAlvo=(ph,r,on)=>{const w=ph.clientWidth;return on?Math.min(Math.max(w*r,w/2),w*2.2):w/2};
 async function fotoAnim(card,on,imediato){
   const ph=card.querySelector('.ph2'),it=items.find(x=>x.id===card.dataset.id);
   if(!ph||!it||!it.foto)return;
-  const r=await ratioOf(it);if(!r)return;
+  const im=ph.querySelector('.pimg');
+  const r=(im&&im.naturalWidth)?im.naturalHeight/im.naturalWidth:await ratioOf(it);if(!r)return;
+  if(im&&r<.5)im.classList.add('wide');
   if(card.classList.contains('open')!==on)return;
   if(imediato){ph.style.transition='none';ph.style.height=phAlvo(ph,r,on)+'px';ph.getBoundingClientRect();ph.style.transition='';return}
   ph.style.height=ph.getBoundingClientRect().height+'px';ph.getBoundingClientRect();
@@ -507,7 +511,7 @@ function card(i){
   const rot=vd?'vendido':(sug?'sugerido':'em estoque');
   const abaixo=vd&&C&&l/C*100<cfg.margem;
   return `<div class="item ${open?'open':''}" data-id="${i.id}">
-    <div class="ph2" style="${i.foto?`background-image:url(${i.foto})`:''}">${i.foto?'':icone(i.cat)}
+    <div class="ph2">${i.foto?`<img class="pimg${i.fr&&+i.fr<.5?' wide':''}" src="${i.foto}" alt="">`:icone(i.cat)}
       <span class="badge ${vd?'v':'e'}">${vd?'VENDIDO':'EM ESTOQUE'}</span>
       ${vd?'':`<button type="button" class="sellpill" data-sell="${i.id}">💰 Vender</button>`}
     </div>
