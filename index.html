@@ -405,7 +405,7 @@ function calc(){
   else{ const l=+vv-c; $('calcL').textContent='Lucro'; $('calcV').textContent=(l>=0?'+':'')+brl(l); $('calcV').className=l>=0?'pos':'neg'; }
 }
 const COM_MEM=['Celular','Tablet','Notebook'];
-const MEMS=['32GB','64GB','128GB','256GB','512GB','1TB'];
+const MEMS=['64GB','128GB','256GB','512GB','1TB'];
 function drawMem(){const v=$('mem').value;const l=v&&!MEMS.includes(v)?[v,...MEMS]:MEMS;
   $('memChips').innerHTML=l.map(m=>`<button type="button" class="chip ${m===v?'on':''}" data-m="${m}">${m}</button>`).join('')}
 $('memChips').onclick=e=>{const c=e.target.closest('.chip');if(!c)return;$('mem').value=$('mem').value===c.dataset.m?'':c.dataset.m;drawMem()};
