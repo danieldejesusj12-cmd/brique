@@ -216,6 +216,9 @@ html.claro .saldo.neg small{color:#b91c1c}
 @keyframes fadeIn{from{opacity:0}to{opacity:1}}
 @keyframes popIn{from{opacity:0;transform:translateY(28px) scale(.97)}to{opacity:1;transform:none}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+.step{display:flex;gap:8px}
+.step button{flex:0 0 56px;font-size:22px;padding:0}
+.step input{text-align:center;font-weight:700}
 .fab{position:fixed;right:calc(20px + env(safe-area-inset-right));bottom:calc(20px + env(safe-area-inset-bottom));width:60px;height:60px;border-radius:50%;font-size:30px;padding:0;box-shadow:0 8px 24px var(--accdim);z-index:20}
 </style>
 </head>
@@ -292,6 +295,7 @@ html.claro .saldo.neg small{color:#b91c1c}
     <div id="vCusto" style="color:var(--mut);font-size:13px;margin:2px 0 12px"></div>
     <div class="f">
       <div class="full"><label>Preço de venda (R$) *</label><input id="vp" class="money" type="tel" inputmode="numeric" autocomplete="off" placeholder="0,00"></div>
+      <div class="full" id="vqW"><label>Quantidade vendida</label><div class="step"><button type="button" id="vqm" aria-label="Menos">−</button><input id="vq" type="tel" inputmode="numeric" maxlength="4" value="1" aria-label="Quantidade vendida"><button type="button" id="vqp" aria-label="Mais">+</button></div><small id="vqMax" style="color:var(--mut);font-size:12px;display:block;margin-top:6px"></small></div>
       <div class="full" id="vsug"></div>
       <div class="full"><label>Data da venda</label><input id="vd" type="date"></div>
       <div class="full calc"><span id="vcL">Lucro</span><b id="vcV">—</b></div>
@@ -340,6 +344,7 @@ html.claro .saldo.neg small{color:#b91c1c}
       </div>
       <div class="full"><label>Comprado por (R$) — preço de custo *</label><input id="compra" class="money" type="tel" inputmode="numeric" autocomplete="off" required placeholder="0,00"></div>
       <div class="full"><label>Preço de venda (R$) — quanto você quer vender</label><input id="preco" class="money" type="tel" inputmode="numeric" autocomplete="off" placeholder="0,00"><div class="sug" id="sug"></div></div>
+      <div class="full"><label>Quantidade em estoque</label><div class="step"><button type="button" id="qm" aria-label="Menos">−</button><input id="qtd" type="tel" inputmode="numeric" maxlength="4" value="1" aria-label="Quantidade"><button type="button" id="qp" aria-label="Mais">+</button></div></div>
       <div class="full"><label>Data da compra</label><input id="dCompra" type="date"></div>
       <div class="full">
         <label>Custos extras (reparo, peça, frete, limpeza...)</label>
@@ -391,7 +396,8 @@ const $=id=>document.getElementById(id);
 const brl=n=>(n<0?'-':'')+'R$ '+Math.abs(n).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
 const custo=i=>(+i.compra||0)+(i.extras||[]).reduce((s,e)=>s+(+e.valor||0),0);
 const vendido=i=>i.vendido===true;
-const lucro=i=>vendido(i)?(+i.venda)-custo(i):0;
+const qt=i=>Math.max(1,parseInt(i.qtd)||1);
+const lucro=i=>vendido(i)?((+i.venda)-custo(i))*qt(i):0;
 const save=()=>{try{st.set(KEY,JSON.stringify(items))}catch(e){alert('Armazenamento cheio! Faça um Backup e remova fotos/itens antigos.')}};
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 
@@ -408,8 +414,8 @@ function cxCalc(){
   const ini=cx.inicio||'0000-00-00', E=[];
   items.forEach(i=>{
     const dc=i.dCompra||hoje();
-    if(dc>=ini)E.push({data:dc,desc:i.nome,tipo:'compra',valor:-custo(i),item:i.id,t:i.criado||0});
-    if(vendido(i)){const dv=i.dVenda||dc;if(dv>=ini)E.push({data:dv,desc:i.nome,tipo:'venda',valor:+i.venda,item:i.id,t:i.criado||0})}
+    if(dc>=ini)E.push({data:dc,desc:i.nome+(qt(i)>1?' ×'+qt(i):''),tipo:'compra',valor:-custo(i)*qt(i),item:i.id,t:i.criado||0});
+    if(vendido(i)){const dv=i.dVenda||dc;if(dv>=ini)E.push({data:dv,desc:i.nome+(qt(i)>1?' ×'+qt(i):''),tipo:'venda',valor:(+i.venda)*qt(i),item:i.id,t:i.criado||0})}
   });
   (cx.movs||[]).forEach(m=>E.push({data:m.data,desc:m.desc||(m.tipo==='in'?'Depósito':'Retirada'),tipo:m.tipo,valor:m.tipo==='in'?+m.valor:-m.valor,mov:m.id,t:m.t||0}));
   E.sort((a,b)=>b.data.localeCompare(a.data)||b.t-a.t);
@@ -433,20 +439,21 @@ function render0(){
   const e=items.filter(i=>!vendido(i));
   const v=items.filter(i=>vendido(i)&&inPer(i.dVenda));
   const luc=v.reduce((s,i)=>s+lucro(i),0);
-  const inv=v.reduce((s,i)=>s+custo(i),0), rec=v.reduce((s,i)=>s+(+i.venda),0);
-  const estoque=e.reduce((s,i)=>s+custo(i),0);
+  const inv=v.reduce((s,i)=>s+custo(i)*qt(i),0), rec=v.reduce((s,i)=>s+(+i.venda)*qt(i),0);
+  const estoque=e.reduce((s,i)=>s+custo(i)*qt(i),0);
+  const uv=v.reduce((s,i)=>s+qt(i),0), ue=e.reduce((s,i)=>s+qt(i),0);
   const melhor=v.length?Math.max(...v.map(lucro)):0;
-  const parados=e.filter(i=>dias(i.dCompra)>cfg.dias).length;
+  const parados=e.filter(i=>dias(i.dCompra)>cfg.dias).reduce((s,i)=>s+qt(i),0);
   $('stats').innerHTML=`
     <div class="stat"><small>Saldo do caixa</small><b class="${cxCalc().saldo>=0?'':'neg'}">${brl(cxCalc().saldo)}</b></div>
     <div class="stat"><small>Lucro</small><b class="${luc>=0?'pos':'neg'}">${brl(luc)}</b></div>
     <div class="stat"><small>Faturamento</small><b>${brl(rec)}</b></div>
     <div class="stat"><small>Retorno (ROI)</small><b class="${inv&&luc/inv*100>=cfg.margem?'pos':''}">${pct(inv?luc/inv*100:0)}</b>${cfg.margem>0?`<small style="text-transform:none;letter-spacing:0">meta ${cfg.margem}%</small>`:''}</div>
-    <div class="stat"><small>Lucro médio / venda</small><b>${brl(v.length?luc/v.length:0)}</b></div>
+    <div class="stat"><small>Lucro médio / venda</small><b>${brl(uv?luc/uv:0)}</b></div>
     <div class="stat"><small>Melhor venda</small><b class="pos">${brl(melhor)}</b></div>
-    <div class="stat"><small>Vendidos no período</small><b>${v.length}</b></div>
+    <div class="stat"><small>Vendidos no período</small><b>${uv}</b></div>
     <div class="stat"><small>Dinheiro parado</small><b>${brl(estoque)}</b></div>
-    <div class="stat"><small>Em estoque</small><b>${e.length}${parados?` <span class="warn" style="font-size:13px">· ${parados} parado${parados>1?'s':''} +${cfg.dias}d</span>`:''}</b></div>`;
+    <div class="stat"><small>Em estoque</small><b>${ue}${parados?` <span class="warn" style="font-size:13px">· ${parados} parado${parados>1?'s':''} +${cfg.dias}d</span>`:''}</b></div>`;
   panels();panels2(v,e);renderCaixa();
   const q=$('q').value.toLowerCase().trim();
   let list=items.filter(i=>filtro==='todos'||(filtro==='vendido')===vendido(i));
@@ -465,7 +472,7 @@ function panels2(v,e){
   const li=(a,b,c)=>`<div class="li"><span>${a}</span><b class="${c||''}">${b}</b></div>`;
   $('panels2').innerHTML=`<div class="panel"><h4>Lucro por categoria</h4><div class="lst">${cats.length?cats.map(([c,l])=>li(icone(c)+' '+esc(c),(l>=0?'+':'')+brl(l),l>=0?'pos':'neg')).join(''):'<span style="color:var(--mut);font-size:14px">Sem vendas no período.</span>'}</div></div>
   <div class="panel"><h4>Top 5 vendas</h4><div class="lst">${top.length?top.map(i=>li(esc(i.nome),'+'+brl(lucro(i)),lucro(i)>=0?'pos':'neg')).join(''):'<span style="color:var(--mut);font-size:14px">Sem vendas no período.</span>'}</div></div>
-  <div class="panel" style="grid-column:1/-1"><h4>Estoque há mais tempo</h4><div class="lst">${old.length?old.map(i=>li(esc(i.nome)+' · '+brl(custo(i)),dias(i.dCompra)+' dias',dias(i.dCompra)>cfg.dias?'warn':'')).join(''):'<span style="color:var(--mut);font-size:14px">Estoque vazio.</span>'}</div></div>`;
+  <div class="panel" style="grid-column:1/-1"><h4>Estoque há mais tempo</h4><div class="lst">${old.length?old.map(i=>li(esc(i.nome)+(qt(i)>1?' ×'+qt(i):'')+' · '+brl(custo(i)*qt(i)),dias(i.dCompra)+' dias',dias(i.dCompra)>cfg.dias?'warn':'')).join(''):'<span style="color:var(--mut);font-size:14px">Estoque vazio.</span>'}</div></div>`;
 }
 function panels(){
   const now=new Date(), ms=[];
@@ -505,31 +512,32 @@ async function fotoAnim(card,on,imediato){
 function applyOpen(){document.querySelectorAll('.item.open').forEach(c=>fotoAnim(c,true,true))}
 window.addEventListener('resize',()=>{document.querySelectorAll('.item').forEach(c=>fotoAnim(c,c.classList.contains('open'),true))});
 function card(i){
-  const vd=vendido(i), l=lucro(i), open=abertos.has(i.id), C=custo(i);
+  const vd=vendido(i), l=lucro(i), open=abertos.has(i.id), C=custo(i), q=qt(i), un=q>1?' (por un.)':'';
   const sug=cfg.margem>0?Math.ceil(C*(1+cfg.margem/100)):0;
   const mine=+i.preco>0?+i.preco:0;
   const preco=vd?brl(+i.venda):(mine?brl(mine):(sug?brl(sug):'—'));
   const rot=vd?'vendido':(mine?'preço de venda':(sug?'sugerido':'em estoque'));
-  const abaixo=vd&&C&&l/C*100<cfg.margem;
+  const abaixo=vd&&C&&l/(C*q)*100<cfg.margem;
   return `<div class="item ${open?'open':''}" data-id="${i.id}">
     <div class="ph2">${i.foto?`<img class="pimg${i.fr&&+i.fr<.5?' wide':''}" src="${i.foto}" alt="">`:icone(i.cat)}
-      <span class="badge ${vd?'v':'e'}">${vd?'VENDIDO':'EM ESTOQUE'}</span>
+      <span class="badge ${vd?'v':'e'}">${vd?'VENDIDO':'EM ESTOQUE'}${q>1?' · '+q+' UN.':''}</span>
       ${vd?'':`<button type="button" class="sellpill" data-sell="${i.id}">💰 Vender</button>`}
     </div>
     <div class="info">
-      <div class="top"><div><h3>${esc(i.nome)}</h3>${i.mem?`<div class="mem">${esc(i.mem)}</div>`:''}</div>
+      <div class="top"><div><h3>${esc(i.nome)}</h3>${(i.mem||q>1)?`<div class="mem">${[i.mem?esc(i.mem):'',q>1?q+' un.':''].filter(Boolean).join(' · ')}</div>`:''}</div>
         <div class="pr"><b class="${vd?'pos':''}">${preco}</b><small>${rot}</small></div></div>
       <button type="button" class="sm more" data-more="1">${open?'Ver menos ▴':'Ver mais ▾'}</button>
       <div class="det"><div class="dd"><div class="ddi">
         <div class="meta">${vd?'✅ Vendido em '+(i.dVenda?i.dVenda.split('-').reverse().join('/'):'—'):'📦 Em estoque'} · ${esc(i.cat)}${i.mem?' · '+esc(i.mem):''}${i.sistema?' · '+esc(i.sistema):''}${i.sistema==='iPhone'&&i.bateria!==''&&i.bateria!=null?' · 🔋'+esc(i.bateria)+'%':''} · ${esc(i.estado)}</div>
         ${!vd?`<div class="meta">${dias(i.dCompra)>cfg.dias?`<span class="warn">Parado há ${dias(i.dCompra)} dias</span>`:`Há ${dias(i.dCompra)} dias em estoque`}</div>`:''}
         ${i.obs?`<div class="meta">📝 ${esc(i.obs)}</div>`:''}
-        <div class="row"><span>Comprei</span><b>${brl(+i.compra||0)}</b></div>
-        <div class="row"><span>Extras</span><b>${brl(C-(+i.compra||0))}</b></div>
-        <div class="row"><span>Custo total</span><b>${brl(C)}</b></div>
-        ${vd?`<div class="row"><span>Vendi</span><b>${brl(+i.venda)}</b></div>
-          <div class="lucro"><span class="meta ${abaixo?'warn':''}">Lucro · ${pct(C?l/C*100:0)}${abaixo?' ⚠ abaixo da meta':''}</span><b class="${l>=0?'pos':'neg'}">${l>=0?'+':''}${brl(l)}</b></div>`
-          :`${mine?`<div class="row"><span>Preço de venda</span><b>${brl(mine)}</b></div><div class="row"><span>Lucro previsto</span><b class="${mine-C>=0?'pos':'neg'}">${mine-C>=0?'+':''}${brl(mine-C)}${C?' · '+pct((mine-C)/C*100):''}</b></div>`:''}${sug?`<div class="row"><span>Sugestão (${cfg.margem}%)</span><b>${brl(sug)}</b></div>`:''}`}
+        ${q>1?`<div class="row"><span>Quantidade</span><b>${q} un.</b></div>`:''}
+        <div class="row"><span>Comprei${un}</span><b>${brl(+i.compra||0)}</b></div>
+        <div class="row"><span>Extras${un}</span><b>${brl(C-(+i.compra||0))}</b></div>
+        <div class="row"><span>Custo total${un}</span><b>${brl(C)}</b></div>${q>1?`<div class="row"><span>Custo total (${q} un.)</span><b>${brl(C*q)}</b></div>`:''}
+        ${vd?`<div class="row"><span>Vendi${un}</span><b>${brl(+i.venda)}</b></div>
+          <div class="lucro"><span class="meta ${abaixo?'warn':''}">Lucro${q>1?' ('+q+' un.)':''} · ${pct(C?l/(C*q)*100:0)}${abaixo?' ⚠ abaixo da meta':''}</span><b class="${l>=0?'pos':'neg'}">${l>=0?'+':''}${brl(l)}</b></div>`
+          :`${mine?`<div class="row"><span>Preço de venda</span><b>${brl(mine)}</b></div><div class="row"><span>Lucro previsto${q>1?' ('+q+' un.)':''}</span><b class="${mine-C>=0?'pos':'neg'}">${mine-C>=0?'+':''}${brl((mine-C)*q)}${C?' · '+pct((mine-C)/C*100):''}</b></div>`:''}${sug?`<div class="row"><span>Sugestão (${cfg.margem}%)</span><b>${brl(sug)}</b></div>`:''}`}
         <div class="dact"><button type="button" class="sm" data-edit="${i.id}">✏️ Editar</button>${vd?`<button type="button" class="sm" data-sell="${i.id}">💰 Editar venda</button>`:''}</div>
       </div></div></div>
     </div></div>`;
@@ -550,9 +558,9 @@ function setFoto(){const p=$('pv');p.style.backgroundImage=cur.foto?`url(${cur.f
 function calc(){
   const compra=money($('compra').value);
   const ex=[...$('extras').querySelectorAll('.ex')].reduce((s,r)=>s+money(r.children[1].value),0);
-  const c=compra+ex,pv=money($('preco').value);
-  if(pv>0){const l=pv-c;$('calcL').textContent='Lucro previsto'+(c?' · '+pct(l/c*100):'');$('calcV').textContent=(l>=0?'+':'')+brl(l);$('calcV').className=l>=0?'pos':'neg'}
-  else{$('calcL').textContent='Custo total';$('calcV').textContent=brl(c);$('calcV').className=''}
+  const c=compra+ex,pv=money($('preco').value),q=Math.max(1,parseInt($('qtd').value)||1),uq=q>1?' ('+q+' un.)':'';
+  if(pv>0){const l=pv-c;$('calcL').textContent='Lucro previsto'+uq+(c?' · '+pct(l/c*100):'');$('calcV').textContent=(l>=0?'+':'')+brl(l*q);$('calcV').className=l>=0?'pos':'neg'}
+  else{$('calcL').textContent='Custo total'+uq;$('calcV').textContent=brl(c*q);$('calcV').className=''}
   const sv=Math.ceil(c*(1+cfg.margem/100));
   $('sug').innerHTML=cfg.margem>0&&c>0?`<button type="button" class="sugb" data-v="${sv}">💡 Sugestão (${cfg.margem}% de margem): <b>${brl(sv)}</b> · toque para usar</button>`:'';
 }
@@ -573,7 +581,7 @@ function open_(id){
   cur={foto:i?.foto||'',cor:i?.cor||'',fr:i?.fr||''};
   $('mt').textContent=i?'Editar produto':'Novo produto';
   $('nome').value=i?.nome||''; setCat(i?.cat||'Celular'); $('estado').value=i?.estado||cfg.estadoPad||'Seminovo';
-  $('compra').value=fmtIn(i?.compra); $('preco').value=fmtIn(i?.preco); $('dCompra').value=i?.dCompra||hoje();
+  $('compra').value=fmtIn(i?.compra); $('preco').value=fmtIn(i?.preco); $('qtd').value=i?qt(i):1; $('dCompra').value=i?.dCompra||hoje();
   $('obs').value=i?.obs||'';
   $('extras').innerHTML=''; (i?.extras||[]).forEach(exRow);
   $('mem').value=i?.mem||'';$('sis').value=i?.sistema||'';$('bat').value=i?.bateria??'';drawMem();drawSis();memShow();$('btnDel').hidden=!i; $('btnDup').hidden=!i; setFoto(); calc();
@@ -693,18 +701,23 @@ $('vCfg').addEventListener('input',e=>{
 });
 /* ---- Venda ---- */
 let vId=null;
+const vK=()=>{const it=items.find(x=>x.id===vId);if(!it||vendido(it))return it?qt(it):1;return Math.min(qt(it),Math.max(1,parseInt($('vq').value)||1))};
 function calcV(){
-  const it=items.find(x=>x.id===vId);if(!it)return;const C=custo(it),p=money($('vp').value),l=p-C;
-  $('vcL').textContent='Lucro';$('vcV').textContent=p?(l>=0?'+':'')+brl(l):'—';$('vcV').className=p?(l>=0?'pos':'neg'):'';
+  const it=items.find(x=>x.id===vId);if(!it)return;const C=custo(it),p=money($('vp').value),k=vK(),l=(p-C)*k;
+  $('vcL').textContent='Lucro'+(k>1?` (${k} un.)`:'');$('vcV').textContent=p?(l>=0?'+':'')+brl(l):'—';$('vcV').className=p?(l>=0?'pos':'neg'):'';
   const sv=cfg.margem>0?Math.ceil(C*(1+cfg.margem/100)):0;
-  $('vsug').innerHTML=sv?`<button type="button" class="sugb" data-v="${sv}">💡 Sugestão p/ ${cfg.margem}% de margem: <b>${brl(sv)}</b> · toque para usar</button>`:'';
+  $('vsug').innerHTML=sv?`<button type="button" class="sugb" data-v="${sv}">💡 Sugestão p/ ${cfg.margem}% de margem: <b>${brl(sv)}</b>${k>1?' por un.':''} · toque para usar</button>`:'';
 }
 function openV(id){
-  const it=items.find(x=>x.id===id);if(!it)return;vId=id;const sold=vendido(it);
-  $('vt').textContent=sold?'Editar venda':'Vender';$('vNome').textContent=it.nome;$('vCusto').textContent='Custo total: '+brl(custo(it));
+  const it=items.find(x=>x.id===id);if(!it)return;vId=id;const sold=vendido(it),q=qt(it);
+  $('vt').textContent=sold?'Editar venda':'Vender';$('vNome').textContent=it.nome+(q>1?' ×'+q:'');
+  $('vCusto').textContent='Custo'+(q>1?' por un.: ':': ')+brl(custo(it))+(q>1?' · total '+brl(custo(it)*q):'');
   $('vp').value=sold?fmtIn(it.venda):fmtIn(+it.preco>0?it.preco:'');$('vd').value=sold?(it.dVenda||hoje()):hoje();$('btnUndo').hidden=!sold;
+  $('vqW').style.display=!sold&&q>1?'':'none';$('vq').value=1;$('vqMax').textContent=q>1?`Você tem ${q} em estoque. O preço acima é por unidade.`:'';
   calcV();$('ovV').classList.add('on');setTimeout(()=>$('vp').focus(),60);
 }
+const setVQ=d=>{const it=items.find(x=>x.id===vId);if(!it)return;$('vq').value=Math.min(qt(it),Math.max(1,(parseInt($('vq').value)||1)+d));calcV()};
+$('vqm').onclick=()=>setVQ(-1);$('vqp').onclick=()=>setVQ(1);$('vq').oninput=calcV;
 const closeV=()=>$('ovV').classList.remove('on');
 $('vp').oninput=calcV;
 $('vsug').onclick=e=>{const b=e.target.closest('[data-v]');if(b){$('vp').value=fmtIn(b.dataset.v);calcV()}};
@@ -713,8 +726,14 @@ $('btnUndo').onclick=()=>{const it=items.find(x=>x.id===vId);if(it&&confirm('Des
 $('formV').onsubmit=e=>{
   e.preventDefault();const it=items.find(x=>x.id===vId),p=money($('vp').value);if(!it)return;
   if(p<=0){alert('Informe o preço de venda.');$('vp').focus();return}
-  it.vendido=true;it.venda=String(p);it.dVenda=$('vd').value||hoje();save();closeV();render();
+  const data=$('vd').value||hoje(),k=vK();
+  if(!vendido(it)&&k<qt(it)){
+    const c=JSON.parse(JSON.stringify(it));c.id=Date.now().toString(36)+Math.random().toString(36).slice(2,6);c.criado=Date.now();
+    c.qtd=k;c.vendido=true;c.venda=String(p);c.dVenda=data;it.qtd=qt(it)-k;items.push(c);
+  }else{it.vendido=true;it.venda=String(p);it.dVenda=data}
+  save();closeV();render();
 };
+
 let mTipo='in';
 function openM(t){
   mTipo=t;$('mmt').textContent=t==='in'?'Depósito':t==='out'?'Retirada':'Saldo inicial';
@@ -747,8 +766,8 @@ $('btnUpd').onclick=async()=>{
 };
 $('btnCsv').onclick=()=>{
   const q=x=>'"'+String(x??'').replace(/"/g,'""')+'"';
-  const rows=[['Produto','Categoria','Memória','Estado','Compra','Extras','Preço de venda (meu)','Custo total','Venda','Lucro','Data compra','Data venda','Obs']];
-  items.forEach(i=>rows.push([i.nome,i.cat,i.mem||'',i.estado,i.compra,custo(i)-(+i.compra||0),i.preco||'',custo(i),vendido(i)?i.venda:'',vendido(i)?lucro(i):'',i.dCompra,i.dVenda,i.obs]));
+  const rows=[['Produto','Categoria','Memória','Estado','Compra','Extras','Preço de venda (meu)','Custo total','Venda','Lucro','Data compra','Data venda','Obs','Quantidade']];
+  items.forEach(i=>rows.push([i.nome,i.cat,i.mem||'',i.estado,i.compra,custo(i)-(+i.compra||0),i.preco||'',custo(i),vendido(i)?i.venda:'',vendido(i)?lucro(i):'',i.dCompra,i.dVenda,i.obs,qt(i)]));
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+rows.map(r=>r.map(q).join(';')).join('\n')],{type:'text/csv'}));
   a.download='brique-'+hoje()+'.csv';a.click();};
 $('q').oninput=render; $('ord').onchange=render;
@@ -757,14 +776,16 @@ $('addEx').onclick=()=>exRow();
 $('btnFoto').onclick=()=>$('foto').click();
 $('btnRmFoto').onclick=()=>{cur.foto='';cur.fr='';setFoto()};
 $('foto').onchange=async e=>{const f=e.target.files[0];if(f){cur.foto=await resize(f);cur.fr=window.__fr;setFoto()}e.target.value=''};
-$('compra').oninput=calc;$('preco').oninput=calc;
+$('compra').oninput=calc;$('preco').oninput=calc;$('qtd').oninput=calc;
+const setQ=d=>{$('qtd').value=Math.min(9999,Math.max(1,(parseInt($('qtd').value)||1)+d));calc()};
+$('qm').onclick=()=>setQ(-1);$('qp').onclick=()=>setQ(1);
 $('sug').onclick=e=>{const b=e.target.closest('[data-v]');if(b){$('preco').value=fmtIn(b.dataset.v);calc()}};
 $('btnDel').onclick=()=>{if(confirm('Excluir este produto? Não dá para desfazer.')){items=items.filter(x=>x.id!==editId);save();close_();render()}};
 $('form').onsubmit=e=>{
   e.preventDefault();
   const extras=[...$('extras').querySelectorAll('.ex')].map(r=>({desc:r.children[0].value.trim(),valor:money(r.children[1].value)})).filter(x=>x.desc||x.valor);
   const d={nome:$('nome').value.trim(),cat:$('cat').value,mem:temMem($('cat').value)?$('mem').value:'',sistema:$('cat').value==='Celular'?$('sis').value:'',bateria:$('cat').value==='Celular'&&$('sis').value==='iPhone'?$('bat').value:'',estado:$('estado').value,cor:cur.cor,foto:cur.foto,fr:cur.fr||'',
-    compra:money($('compra').value),dCompra:$('dCompra').value,preco:money($('preco').value)||'',extras,obs:$('obs').value.trim()};
+    compra:money($('compra').value),dCompra:$('dCompra').value,preco:money($('preco').value)||'',qtd:Math.max(1,parseInt($('qtd').value)||1),extras,obs:$('obs').value.trim()};
   if(editId){const i=items.find(x=>x.id===editId);Object.assign(i,d)}
   else items.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),criado:Date.now(),vendido:false,venda:'',dVenda:'',...d});
   save();close_();render();
