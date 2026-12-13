@@ -338,14 +338,14 @@ html.claro .saldo.neg small{color:#b91c1c}
       <div><label>Estado</label>
         <select id="estado"><option>Seminovo</option><option>Novo</option><option>Defeito</option></select>
       </div>
-      <div><label>Comprado por (R$) *</label><input id="compra" class="money" type="tel" inputmode="numeric" autocomplete="off" required placeholder="0,00"></div>
-      <div><label>Data da compra</label><input id="dCompra" type="date"></div>
+      <div class="full"><label>Comprado por (R$) — preço de custo *</label><input id="compra" class="money" type="tel" inputmode="numeric" autocomplete="off" required placeholder="0,00"></div>
+      <div class="full"><label>Preço de venda (R$) — quanto você quer vender</label><input id="preco" class="money" type="tel" inputmode="numeric" autocomplete="off" placeholder="0,00"><div class="sug" id="sug"></div></div>
+      <div class="full"><label>Data da compra</label><input id="dCompra" type="date"></div>
       <div class="full">
         <label>Custos extras (reparo, peça, frete, limpeza...)</label>
         <div class="extras" id="extras"></div>
         <button type="button" class="sm" id="addEx" style="margin-top:8px">+ Adicionar custo</button>
       </div>
-      <div class="full sug" id="sug"></div>
       <div class="full"><label>Observações</label><textarea id="obs" rows="2" placeholder="IMEI, de quem comprou, comprador, garantia..."></textarea></div>
       <div class="full calc"><span id="calcL">Lucro estimado</span><b id="calcV">R$ 0,00</b></div>
     </div>
@@ -507,8 +507,9 @@ window.addEventListener('resize',()=>{document.querySelectorAll('.item').forEach
 function card(i){
   const vd=vendido(i), l=lucro(i), open=abertos.has(i.id), C=custo(i);
   const sug=cfg.margem>0?Math.ceil(C*(1+cfg.margem/100)):0;
-  const preco=vd?brl(+i.venda):(sug?brl(sug):'—');
-  const rot=vd?'vendido':(sug?'sugerido':'em estoque');
+  const mine=+i.preco>0?+i.preco:0;
+  const preco=vd?brl(+i.venda):(mine?brl(mine):(sug?brl(sug):'—'));
+  const rot=vd?'vendido':(mine?'preço de venda':(sug?'sugerido':'em estoque'));
   const abaixo=vd&&C&&l/C*100<cfg.margem;
   return `<div class="item ${open?'open':''}" data-id="${i.id}">
     <div class="ph2">${i.foto?`<img class="pimg${i.fr&&+i.fr<.5?' wide':''}" src="${i.foto}" alt="">`:icone(i.cat)}
@@ -528,7 +529,7 @@ function card(i){
         <div class="row"><span>Custo total</span><b>${brl(C)}</b></div>
         ${vd?`<div class="row"><span>Vendi</span><b>${brl(+i.venda)}</b></div>
           <div class="lucro"><span class="meta ${abaixo?'warn':''}">Lucro · ${pct(C?l/C*100:0)}${abaixo?' ⚠ abaixo da meta':''}</span><b class="${l>=0?'pos':'neg'}">${l>=0?'+':''}${brl(l)}</b></div>`
-          :(sug?`<div class="row"><span>Sugestão (${cfg.margem}%)</span><b class="pos">${brl(sug)}</b></div>`:'')}
+          :`${mine?`<div class="row"><span>Preço de venda</span><b>${brl(mine)}</b></div><div class="row"><span>Lucro previsto</span><b class="${mine-C>=0?'pos':'neg'}">${mine-C>=0?'+':''}${brl(mine-C)}${C?' · '+pct((mine-C)/C*100):''}</b></div>`:''}${sug?`<div class="row"><span>Sugestão (${cfg.margem}%)</span><b>${brl(sug)}</b></div>`:''}`}
         <div class="dact"><button type="button" class="sm" data-edit="${i.id}">✏️ Editar</button>${vd?`<button type="button" class="sm" data-sell="${i.id}">💰 Editar venda</button>`:''}</div>
       </div></div></div>
     </div></div>`;
@@ -549,10 +550,11 @@ function setFoto(){const p=$('pv');p.style.backgroundImage=cur.foto?`url(${cur.f
 function calc(){
   const compra=money($('compra').value);
   const ex=[...$('extras').querySelectorAll('.ex')].reduce((s,r)=>s+money(r.children[1].value),0);
-  const c=compra+ex;
-  $('calcL').textContent='Custo total';$('calcV').textContent=brl(c);$('calcV').className='';
+  const c=compra+ex,pv=money($('preco').value);
+  if(pv>0){const l=pv-c;$('calcL').textContent='Lucro previsto'+(c?' · '+pct(l/c*100):'');$('calcV').textContent=(l>=0?'+':'')+brl(l);$('calcV').className=l>=0?'pos':'neg'}
+  else{$('calcL').textContent='Custo total';$('calcV').textContent=brl(c);$('calcV').className=''}
   const sv=Math.ceil(c*(1+cfg.margem/100));
-  $('sug').innerHTML=cfg.margem>0&&c>0?`<div class="sugb" style="cursor:default">💡 Preço de venda sugerido (${cfg.margem}%): <b>${brl(sv)}</b></div>`:'';
+  $('sug').innerHTML=cfg.margem>0&&c>0?`<button type="button" class="sugb" data-v="${sv}">💡 Sugestão (${cfg.margem}% de margem): <b>${brl(sv)}</b> · toque para usar</button>`:'';
 }
 const MEMS=['64GB','128GB','256GB','512GB','1TB'];
 function drawMem(){const v=$('mem').value;const l=v&&!MEMS.includes(v)?[v,...MEMS]:MEMS;
@@ -571,7 +573,7 @@ function open_(id){
   cur={foto:i?.foto||'',cor:i?.cor||'',fr:i?.fr||''};
   $('mt').textContent=i?'Editar produto':'Novo produto';
   $('nome').value=i?.nome||''; setCat(i?.cat||'Celular'); $('estado').value=i?.estado||cfg.estadoPad||'Seminovo';
-  $('compra').value=fmtIn(i?.compra); $('dCompra').value=i?.dCompra||hoje();
+  $('compra').value=fmtIn(i?.compra); $('preco').value=fmtIn(i?.preco); $('dCompra').value=i?.dCompra||hoje();
   $('obs').value=i?.obs||'';
   $('extras').innerHTML=''; (i?.extras||[]).forEach(exRow);
   $('mem').value=i?.mem||'';$('sis').value=i?.sistema||'';$('bat').value=i?.bateria??'';drawMem();drawSis();memShow();$('btnDel').hidden=!i; $('btnDup').hidden=!i; setFoto(); calc();
@@ -700,7 +702,7 @@ function calcV(){
 function openV(id){
   const it=items.find(x=>x.id===id);if(!it)return;vId=id;const sold=vendido(it);
   $('vt').textContent=sold?'Editar venda':'Vender';$('vNome').textContent=it.nome;$('vCusto').textContent='Custo total: '+brl(custo(it));
-  $('vp').value=sold?fmtIn(it.venda):'';$('vd').value=sold?(it.dVenda||hoje()):hoje();$('btnUndo').hidden=!sold;
+  $('vp').value=sold?fmtIn(it.venda):fmtIn(+it.preco>0?it.preco:'');$('vd').value=sold?(it.dVenda||hoje()):hoje();$('btnUndo').hidden=!sold;
   calcV();$('ovV').classList.add('on');setTimeout(()=>$('vp').focus(),60);
 }
 const closeV=()=>$('ovV').classList.remove('on');
@@ -745,8 +747,8 @@ $('btnUpd').onclick=async()=>{
 };
 $('btnCsv').onclick=()=>{
   const q=x=>'"'+String(x??'').replace(/"/g,'""')+'"';
-  const rows=[['Produto','Categoria','Memória','Estado','Compra','Extras','Custo total','Venda','Lucro','Data compra','Data venda','Obs']];
-  items.forEach(i=>rows.push([i.nome,i.cat,i.mem||'',i.estado,i.compra,custo(i)-(+i.compra||0),custo(i),vendido(i)?i.venda:'',vendido(i)?lucro(i):'',i.dCompra,i.dVenda,i.obs]));
+  const rows=[['Produto','Categoria','Memória','Estado','Compra','Extras','Preço de venda (meu)','Custo total','Venda','Lucro','Data compra','Data venda','Obs']];
+  items.forEach(i=>rows.push([i.nome,i.cat,i.mem||'',i.estado,i.compra,custo(i)-(+i.compra||0),i.preco||'',custo(i),vendido(i)?i.venda:'',vendido(i)?lucro(i):'',i.dCompra,i.dVenda,i.obs]));
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+rows.map(r=>r.map(q).join(';')).join('\n')],{type:'text/csv'}));
   a.download='brique-'+hoje()+'.csv';a.click();};
 $('q').oninput=render; $('ord').onchange=render;
@@ -755,13 +757,14 @@ $('addEx').onclick=()=>exRow();
 $('btnFoto').onclick=()=>$('foto').click();
 $('btnRmFoto').onclick=()=>{cur.foto='';cur.fr='';setFoto()};
 $('foto').onchange=async e=>{const f=e.target.files[0];if(f){cur.foto=await resize(f);cur.fr=window.__fr;setFoto()}e.target.value=''};
-$('compra').oninput=calc;
+$('compra').oninput=calc;$('preco').oninput=calc;
+$('sug').onclick=e=>{const b=e.target.closest('[data-v]');if(b){$('preco').value=fmtIn(b.dataset.v);calc()}};
 $('btnDel').onclick=()=>{if(confirm('Excluir este produto? Não dá para desfazer.')){items=items.filter(x=>x.id!==editId);save();close_();render()}};
 $('form').onsubmit=e=>{
   e.preventDefault();
   const extras=[...$('extras').querySelectorAll('.ex')].map(r=>({desc:r.children[0].value.trim(),valor:money(r.children[1].value)})).filter(x=>x.desc||x.valor);
   const d={nome:$('nome').value.trim(),cat:$('cat').value,mem:temMem($('cat').value)?$('mem').value:'',sistema:$('cat').value==='Celular'?$('sis').value:'',bateria:$('cat').value==='Celular'&&$('sis').value==='iPhone'?$('bat').value:'',estado:$('estado').value,cor:cur.cor,foto:cur.foto,fr:cur.fr||'',
-    compra:money($('compra').value),dCompra:$('dCompra').value,extras,obs:$('obs').value.trim()};
+    compra:money($('compra').value),dCompra:$('dCompra').value,preco:money($('preco').value)||'',extras,obs:$('obs').value.trim()};
   if(editId){const i=items.find(x=>x.id===editId);Object.assign(i,d)}
   else items.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),criado:Date.now(),vendido:false,venda:'',dVenda:'',...d});
   save();close_();render();
