@@ -121,6 +121,26 @@ label{display:block;font-size:12px;color:var(--mut);margin-bottom:5px;text-trans
 .lst .li span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .panels.two{grid-template-columns:1fr 1fr}
 @media(max-width:700px){.panels.two{grid-template-columns:1fr}}
+.saldo{background:linear-gradient(135deg,#14532d,#0f3d22);border:1px solid #166534;border-radius:18px;padding:20px;margin-bottom:14px}
+.saldo small{color:#86efac;text-transform:uppercase;letter-spacing:.6px;font-size:12px}
+.saldo b{display:block;font-size:34px;margin:6px 0 2px}
+.saldo.neg{background:linear-gradient(135deg,#7f1d1d,#4c1111);border-color:#991b1b}
+.saldo.neg small{color:#fca5a5}
+.cxbtns{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.cxbtns button{flex:1;min-width:110px}
+.res{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-bottom:14px}
+.res div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:12px;color:var(--mut)}
+.res b{display:block;font-size:16px;color:var(--txt);margin-top:3px}
+.ext{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:1px dashed var(--line);font-size:14px}
+.ext:last-child{border:0}
+.ext .d{color:var(--mut);font-size:12px}
+.ext .l{min-width:0;flex:1}.ext .l div:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ext button{padding:4px 8px;font-size:12px}
+details.help{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 16px;margin-bottom:14px}
+details.help summary{cursor:pointer;font-weight:700}
+details.help ol{margin:10px 0 0 18px;display:flex;flex-direction:column;gap:6px;color:var(--mut);font-size:14px;line-height:1.4}
+details.help b{color:var(--txt)}
+@media(max-width:560px){.nav button{padding:10px 4px;font-size:14px}}
 .fab{position:fixed;right:calc(20px + env(safe-area-inset-right));bottom:calc(20px + env(safe-area-inset-bottom));width:60px;height:60px;border-radius:50%;font-size:30px;padding:0;box-shadow:0 8px 24px #22c55e55;z-index:20}
 </style>
 </head>
@@ -138,6 +158,7 @@ label{display:block;font-size:12px;color:var(--mut);margin-bottom:5px;text-trans
 <nav class="nav" id="nav">
   <button class="main on" data-v="prod">📦 Produtos</button>
   <button data-v="dash">📊 Dashboard</button>
+  <button data-v="caixa">💰 Caixa</button>
 </nav>
 </div>
 
@@ -162,6 +183,40 @@ label{display:block;font-size:12px;color:var(--mut);margin-bottom:5px;text-trans
   <div class="stats" id="stats"></div>
   <div class="panels" id="panels"></div>
   <div class="panels two" id="panels2"></div>
+</div>
+
+<div class="wrap view" id="vCaixa">
+  <div id="cxTop"></div>
+  <div class="cxbtns">
+    <button class="pri" data-m="in">+ Depósito</button>
+    <button data-m="out">− Retirada</button>
+    <button data-m="ini">⚙ Saldo inicial</button>
+  </div>
+  <div class="res" id="cxRes"></div>
+  <details class="help" id="cxHelp"><summary>ℹ️ Como usar o Caixa</summary>
+    <ol>
+      <li>Toque em <b>⚙ Saldo inicial</b> e informe quanto dinheiro você tem hoje para os negócios e a data em que começa a controlar.</li>
+      <li>Ao cadastrar um produto, o <b>valor pago + custos extras</b> <b>sai</b> do caixa automaticamente, na data da compra.</li>
+      <li>Ao preencher o <b>Preço de venda</b> do produto, o valor <b>entra</b> no caixa, na data da venda.</li>
+      <li><b>Depósito / Retirada</b> servem para dinheiro que não é de produto: colocar mais dinheiro no negócio, tirar para uso pessoal, pagar uma taxa etc.</li>
+      <li>Se você editar ou excluir um produto, o caixa se ajusta sozinho. Lançamentos manuais podem ser apagados no extrato com o ✕.</li>
+      <li>Compras com data <b>anterior</b> ao início do caixa não são descontadas, porque o saldo inicial já considera esse dinheiro gasto.</li>
+      <li>O caixa também entra no <b>Backup</b> e volta no <b>Restaurar</b>.</li>
+    </ol>
+  </details>
+  <div class="panel"><h4>Extrato</h4><div id="cxExt"></div></div>
+</div>
+
+<div class="ov" id="ovM">
+  <form class="modal" id="formM" style="max-width:420px">
+    <div class="mh"><h2 id="mmt">Depósito</h2><button type="button" class="x" id="btnXM" aria-label="Fechar">✕</button></div>
+    <div class="f">
+      <div class="full"><label id="lMv">Valor (R$) *</label><input id="mv" type="number" step="0.01" min="0" required placeholder="0,00"></div>
+      <div class="full" id="mdW"><label>Descrição</label><input id="md" placeholder="Ex: aporte, frete, retirada pessoal"></div>
+      <div class="full"><label id="lMt">Data</label><input id="mt2" type="date" required></div>
+    </div>
+    <div class="act"><button type="button" id="btnCM">Cancelar</button><button type="submit" class="pri">Salvar</button></div>
+  </form>
 </div>
 
 <button class="pri fab" id="fab" title="Novo produto">+</button>
@@ -226,6 +281,32 @@ const dias=d=>d?Math.max(0,Math.floor((new Date(hoje()+'T12:00')-new Date(d+'T12
 function inPer(d){const p=$('per').value;if(p==='tudo')return true;if(!d)return false;
   if(p==='mes')return d.slice(0,7)===hoje().slice(0,7);if(p==='ano')return d.slice(0,4)===hoje().slice(0,4);return dias(d)<=30;}
 const pct=n=>n.toFixed(1).replace('.',',')+'%';
+const cxGet=()=>{try{return JSON.parse(st.get('brique.caixa'))||null}catch{return null}};
+let cx=cxGet()||{inicial:0,inicio:'',movs:[]};
+const cxSave=()=>st.set('brique.caixa',JSON.stringify(cx));
+const dBR=d=>d?d.split('-').reverse().join('/'):'—';
+function cxCalc(){
+  const ini=cx.inicio||'0000-00-00', E=[];
+  items.forEach(i=>{
+    const dc=i.dCompra||hoje();
+    if(dc>=ini)E.push({data:dc,desc:i.nome,tipo:'compra',valor:-custo(i),item:i.id,t:i.criado||0});
+    if(vendido(i)){const dv=i.dVenda||dc;if(dv>=ini)E.push({data:dv,desc:i.nome,tipo:'venda',valor:+i.venda,item:i.id,t:i.criado||0})}
+  });
+  (cx.movs||[]).forEach(m=>E.push({data:m.data,desc:m.desc||(m.tipo==='in'?'Depósito':'Retirada'),tipo:m.tipo,valor:m.tipo==='in'?+m.valor:-m.valor,mov:m.id,t:m.t||0}));
+  E.sort((a,b)=>b.data.localeCompare(a.data)||b.t-a.t);
+  const sum=t=>E.filter(e=>e.tipo===t).reduce((s,e)=>s+e.valor,0);
+  const T={ini:+cx.inicial||0,vendas:sum('venda'),compras:sum('compra'),dep:sum('in'),ret:sum('out')};
+  return {E,T,saldo:T.ini+T.vendas+T.compras+T.dep+T.ret};
+}
+function renderCaixa(){
+  const {E,T,saldo}=cxCalc();
+  if(!cx.inicio)$('cxHelp').open=true;
+  $('cxTop').innerHTML=`<div class="saldo ${saldo<0?'neg':''}"><small>Saldo atual</small><b>${brl(saldo)}</b><small style="text-transform:none;letter-spacing:0">${cx.inicio?'Controlando desde '+dBR(cx.inicio):'Toque em “Saldo inicial” para começar'}</small></div>`;
+  const R=(l,v,c)=>`<div>${l}<b class="${c||''}">${v}</b></div>`;
+  $('cxRes').innerHTML=R('Saldo inicial',brl(T.ini))+R('Vendas (entradas)','+'+brl(T.vendas),'pos')+R('Compras (saídas)',brl(T.compras),'neg')+R('Depósitos','+'+brl(T.dep),'pos')+R('Retiradas',brl(T.ret),'neg');
+  const rows=E.map(e=>`<div class="ext"${e.item?` data-item="${e.item}" style="cursor:pointer"`:''}><div class="l"><div>${e.tipo==='compra'?'🛒':e.tipo==='venda'?'💰':e.tipo==='in'?'➕':'➖'} ${esc(e.desc)}</div><div class="d">${dBR(e.data)} · ${e.tipo==='compra'?'compra (valor + extras)':e.tipo==='venda'?'venda':e.tipo==='in'?'depósito':'retirada'}</div></div><b class="${e.valor>=0?'pos':'neg'}">${e.valor>=0?'+':''}${brl(e.valor)}</b>${e.mov?`<button class="dng" data-delm="${e.mov}" title="Apagar lançamento">✕</button>`:''}</div>`).join('');
+  $('cxExt').innerHTML=(rows||'<div style="color:var(--mut);font-size:14px">Nenhuma movimentação ainda.</div>')+(cx.inicio?`<div class="ext"><div class="l"><div>🏁 Saldo inicial</div><div class="d">${dBR(cx.inicio)}</div></div><b>${brl(T.ini)}</b></div>`:'');
+}
 function render(){
   const cats=[...new Set(Object.keys(ICONS).concat(items.map(i=>i.cat)))];
   const cf=$('cfil');if(cf.options.length!==cats.length+1){const v=cf.value;cf.innerHTML='<option value="">Todas categorias</option>'+cats.map(c=>`<option>${esc(c)}</option>`).join('');cf.value=v}
@@ -237,6 +318,7 @@ function render(){
   const melhor=v.length?Math.max(...v.map(lucro)):0;
   const parados=e.filter(i=>dias(i.dCompra)>30).length;
   $('stats').innerHTML=`
+    <div class="stat"><small>Saldo do caixa</small><b class="${cxCalc().saldo>=0?'':'neg'}">${brl(cxCalc().saldo)}</b></div>
     <div class="stat"><small>Lucro</small><b class="${luc>=0?'pos':'neg'}">${brl(luc)}</b></div>
     <div class="stat"><small>Faturamento</small><b>${brl(rec)}</b></div>
     <div class="stat"><small>Retorno (ROI)</small><b>${pct(inv?luc/inv*100:0)}</b></div>
@@ -245,7 +327,7 @@ function render(){
     <div class="stat"><small>Vendidos no período</small><b>${v.length}</b></div>
     <div class="stat"><small>Dinheiro parado</small><b>${brl(estoque)}</b></div>
     <div class="stat"><small>Em estoque</small><b>${e.length}${parados?` <span class="warn" style="font-size:13px">· ${parados} parado${parados>1?'s':''} +30d</span>`:''}</b></div>`;
-  panels();panels2(v,e);
+  panels();panels2(v,e);renderCaixa();
   const q=$('q').value.toLowerCase().trim();
   let list=items.filter(i=>filtro==='todos'||(filtro==='vendido')===vendido(i));
   if($('cfil').value)list=list.filter(i=>i.cat===$('cfil').value);
@@ -346,7 +428,7 @@ function resize(file){
 $('fab').onclick=()=>open_(null);
 function setView(v){
   document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
-  $('vProd').classList.toggle('on',v==='prod');$('vDash').classList.toggle('on',v==='dash');
+  $('vProd').classList.toggle('on',v==='prod');$('vDash').classList.toggle('on',v==='dash');$('vCaixa').classList.toggle('on',v==='caixa');
   $('fab').style.display=v==='prod'?'':'none';st.set('brique.view',v);window.scrollTo(0,0);
 }
 $('nav').onclick=e=>{const b=e.target.closest('button');if(b)setView(b.dataset.v)};
@@ -355,6 +437,28 @@ $('ov').onclick=e=>{if(e.target===$('ov'))close_()};
 $('grid').onclick=e=>{const sb=e.target.closest('[data-sell]');if(sb)return open_(sb.dataset.sell,true);const c=e.target.closest('.item');if(c)open_(c.dataset.id)};
 $('per').onchange=render;$('cfil').onchange=render;
 $('btnDup').onclick=()=>{editId=null;$('mt').textContent='Novo produto (cópia)';$('btnDel').hidden=true;$('btnDup').hidden=true;$('venda').value='';$('dVenda').value='';$('dCompra').value=hoje();calc()};
+let mTipo='in';
+function openM(t){
+  mTipo=t;$('mmt').textContent=t==='in'?'Depósito':t==='out'?'Retirada':'Saldo inicial';
+  $('lMv').textContent=t==='ini'?'Saldo inicial (R$) *':'Valor (R$) *';
+  $('lMt').textContent=t==='ini'?'Começar a controlar em':'Data';
+  $('mdW').style.display=t==='ini'?'none':'';
+  $('mv').value=t==='ini'&&cx.inicio?cx.inicial:'';$('md').value='';$('mt2').value=t==='ini'&&cx.inicio?cx.inicio:hoje();
+  $('ovM').classList.add('on');
+}
+const closeM=()=>$('ovM').classList.remove('on');
+$('vCaixa').onclick=e=>{
+  const m=e.target.closest('[data-m]');if(m)return openM(m.dataset.m);
+  const d=e.target.closest('[data-delm]');if(d){if(confirm('Apagar este lançamento?')){cx.movs=cx.movs.filter(x=>x.id!==d.dataset.delm);cxSave();render()}return}
+  const it=e.target.closest('[data-item]');if(it){open_(it.dataset.item)}
+};
+$('btnXM').onclick=closeM;$('btnCM').onclick=closeM;$('ovM').onclick=e=>{if(e.target===$('ovM'))closeM()};
+$('formM').onsubmit=e=>{
+  e.preventDefault();const v=+$('mv').value;if(!(v>=0))return;
+  if(mTipo==='ini'){cx.inicial=v;cx.inicio=$('mt2').value}
+  else cx.movs.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,5),t:Date.now(),tipo:mTipo,valor:v,desc:$('md').value.trim(),data:$('mt2').value});
+  cxSave();closeM();render();
+};
 $('btnUpd').onclick=async()=>{
   const b=$('btnUpd');b.textContent='⏳ Atualizando...';
   try{
@@ -388,14 +492,14 @@ $('form').onsubmit=e=>{
 };
 $('btnExp').onclick=()=>{
   const a=document.createElement('a');
-  a.href=URL.createObjectURL(new Blob([JSON.stringify(items)],{type:'application/json'}));
+  a.href=URL.createObjectURL(new Blob([JSON.stringify({v:2,items,caixa:cx})],{type:'application/json'}));
   a.download='brique-backup-'+hoje()+'.json';a.click();
 };
 $('btnImp').onclick=()=>$('fileImp').click();
 $('fileImp').onchange=async e=>{
   const f=e.target.files[0];if(!f)return;
-  try{const d=JSON.parse(await f.text());if(!Array.isArray(d))throw 0;
-    if(confirm(`Restaurar ${d.length} produtos? Isso SUBSTITUI os dados atuais.`)){items=d.map(i=>i.estado==='Usado'?{...i,estado:'Seminovo'}:i);save();render()}
+  try{const raw=JSON.parse(await f.text());const d=Array.isArray(raw)?raw:raw.items;if(!Array.isArray(d))throw 0;
+    if(confirm(`Restaurar ${d.length} produtos${raw.caixa?' e o caixa':''}? Isso SUBSTITUI os dados atuais.`)){items=d.map(i=>i.estado==='Usado'?{...i,estado:'Seminovo'}:i);save();if(raw.caixa){cx=raw.caixa;cxSave()}render()}
   }catch{alert('Arquivo inválido.')}
   e.target.value='';
 };
