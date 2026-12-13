@@ -181,7 +181,7 @@ label{display:block;font-size:12px;color:var(--mut);margin-bottom:5px;text-trans
         <select id="cat"><option>Celular</option><option>Notebook</option><option>Console / Games</option><option>Fone / Áudio</option><option>Smartwatch</option><option>Tablet</option><option>Acessório</option><option>Outro</option></select>
       </div>
       <div><label>Estado</label>
-        <select id="estado"><option>Usado</option><option>Novo</option><option>Seminovo</option><option>Defeito</option></select>
+        <select id="estado"><option>Seminovo</option><option>Novo</option><option>Defeito</option></select>
       </div>
       <div><label>Comprado por (R$) *</label><input id="compra" type="number" step="0.01" min="0" required placeholder="0,00"></div>
       <div><label>Data da compra</label><input id="dCompra" type="date"></div>
@@ -209,6 +209,7 @@ const ICONS={'Celular':'📱','Notebook':'💻','Console / Games':'🎮','Fone /
 let mem={};
 const st={get:k=>{try{return localStorage.getItem(k)}catch{return mem[k]??null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){if(e&&e.name==='QuotaExceededError')throw e;mem[k]=v}}};
 let items=JSON.parse(st.get(KEY)||'[]');
+if(items.some(i=>i.estado==='Usado')){items.forEach(i=>{if(i.estado==='Usado')i.estado='Seminovo'});try{st.set(KEY,JSON.stringify(items))}catch{}}
 let filtro='todos', editId=null, cur=null;
 const $=id=>document.getElementById(id);
 const brl=n=>(n<0?'-':'')+'R$ '+Math.abs(n).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
@@ -318,7 +319,7 @@ function open_(id,foco){
   const i=id?items.find(x=>x.id===id):null;
   cur={foto:i?.foto||'',cor:i?.cor||''};
   $('mt').textContent=i?'Editar produto':'Novo produto';
-  $('nome').value=i?.nome||''; $('cat').value=i?.cat||'Celular'; $('estado').value=i?.estado||'Usado';
+  $('nome').value=i?.nome||''; $('cat').value=i?.cat||'Celular'; $('estado').value=i?.estado||'Seminovo';
   $('compra').value=i?.compra??''; $('dCompra').value=i?.dCompra||hoje();
   $('venda').value=i?.venda??''; $('dVenda').value=i?.dVenda||''; $('obs').value=i?.obs||'';
   $('extras').innerHTML=''; (i?.extras||[]).forEach(exRow);
@@ -392,7 +393,7 @@ $('btnImp').onclick=()=>$('fileImp').click();
 $('fileImp').onchange=async e=>{
   const f=e.target.files[0];if(!f)return;
   try{const d=JSON.parse(await f.text());if(!Array.isArray(d))throw 0;
-    if(confirm(`Restaurar ${d.length} produtos? Isso SUBSTITUI os dados atuais.`)){items=d;save();render()}
+    if(confirm(`Restaurar ${d.length} produtos? Isso SUBSTITUI os dados atuais.`)){items=d.map(i=>i.estado==='Usado'?{...i,estado:'Seminovo'}:i);save();render()}
   }catch{alert('Arquivo inválido.')}
   e.target.value='';
 };
