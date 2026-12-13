@@ -46,7 +46,7 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--acc);border-colo
 .tabs{display:flex;gap:6px;margin-bottom:14px;flex-wrap:wrap}
 .tab{padding:7px 14px;border-radius:99px;font-size:14px;background:transparent;border:1px solid var(--line);color:var(--mut)}
 .tab.on{background:var(--acc);color:#04210f;border-color:var(--acc)}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
 .item{background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden;display:flex;flex-direction:column;cursor:pointer;transition:transform .12s,border-color .12s}
 .item:hover{transform:translateY(-2px);border-color:var(--mut)}
 .ph{aspect-ratio:4/3;background:var(--card2) center/cover no-repeat;display:flex;align-items:center;justify-content:center;font-size:44px;position:relative}
@@ -171,6 +171,27 @@ html.claro .saldo.neg small{color:#b91c1c}
 .sw i.on{outline:3px solid var(--txt);outline-offset:2px}
 .drow{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .drow button{width:100%}
+.grid{align-items:start}
+.item{display:block;cursor:default}
+.item:hover{transform:none}
+.head{display:flex;align-items:center;gap:12px;padding:12px 14px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.th{width:52px;height:52px;border-radius:12px;background:var(--card2) center/cover no-repeat;display:flex;align-items:center;justify-content:center;font-size:26px;flex:none}
+.nm{flex:1;min-width:0}
+.nm h3{font-size:16px;line-height:1.25;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nm .mem{color:var(--mut);font-size:13px;margin-top:2px}
+.pr{text-align:right;flex:none}
+.pr b{font-size:17px}
+.pr small{display:block;color:var(--mut);font-size:11px;margin-top:2px}
+.chev{color:var(--mut);font-size:18px;transition:transform .25s;flex:none}
+.item.open .chev{transform:rotate(180deg)}
+.det{max-height:0;overflow:hidden;transition:max-height .32s ease}
+.item.open .det{max-height:1200px}
+.dd{padding:10px 14px 14px;border-top:1px dashed var(--line);display:flex;flex-direction:column;gap:6px}
+.dd .ph{border-radius:12px;margin-bottom:4px;aspect-ratio:16/10}
+.dd .meta{color:var(--mut);font-size:12.5px}
+.dact{display:flex;gap:8px;margin-top:8px}
+.dact button{flex:1}
+.priv .pr b{filter:blur(8px)}
 .fab{position:fixed;right:calc(20px + env(safe-area-inset-right));bottom:calc(20px + env(safe-area-inset-bottom));width:60px;height:60px;border-radius:50%;font-size:30px;padding:0;box-shadow:0 8px 24px var(--accdim);z-index:20}
 </style>
 </head>
@@ -426,22 +447,33 @@ function panels(){
       :`<p style="color:var(--mut);font-size:14px">Defina quanto quer lucrar no mês e acompanhe o progresso aqui.</p>`}</div>`;
   $('btnMeta').onclick=()=>{const r=prompt('Meta de lucro do mês (R$):',meta||'');if(r!==null){st.set('brique.meta',String(+r.replace(',','.')||0));render()}};
 }
+const abertos=new Set();
 function card(i){
-  const vd=vendido(i), l=lucro(i);
-  return `<div class="item" data-id="${i.id}">
-    <div class="ph" style="${i.foto?`background-image:url(${i.foto})`:''}">${i.foto?'':icone(i.cat)}
-      <span class="badge ${vd?'v':'e'}">${vd?'VENDIDO':'EM ESTOQUE'}</span>
-      ${i.cor?`<span class="dot" style="background:${i.cor}"></span>`:''}
+  const vd=vendido(i), l=lucro(i), open=abertos.has(i.id), C=custo(i);
+  const sug=cfg.margem>0?Math.ceil(C*(1+cfg.margem/100)):0;
+  const preco=vd?brl(+i.venda):(sug?brl(sug):'—');
+  const rot=vd?'vendido':(sug?'sugerido':'em estoque');
+  const abaixo=vd&&C&&l/C*100<cfg.margem;
+  return `<div class="item ${open?'open':''}" data-id="${i.id}">
+    <div class="head" data-tog="1" role="button" aria-expanded="${open}">
+      <div class="th" style="${i.foto?`background-image:url(${i.foto})`:''}">${i.foto?'':icone(i.cat)}</div>
+      <div class="nm"><h3>${esc(i.nome)}</h3>${i.mem?`<div class="mem">${esc(i.mem)}</div>`:''}</div>
+      <div class="pr"><b class="${vd?'pos':''}">${preco}</b><small>${rot}</small></div>
+      <span class="chev">▾</span>
     </div>
-    <div class="info">
-      <h3>${esc(i.nome)}</h3>
-      <div class="meta">${esc(i.cat)}${i.mem?' · '+esc(i.mem):''}${i.sistema?' · '+esc(i.sistema):''}${i.sistema==='iPhone'&&i.bateria!==''&&i.bateria!=null?' · 🔋'+esc(i.bateria)+'%':''} · ${esc(i.estado)} · ${vd?'vendido em '+(i.dVenda?i.dVenda.split('-').reverse().join('/'):'—'):(dias(i.dCompra)>cfg.dias?`<span class="warn">parado há ${dias(i.dCompra)}d</span>`:`há ${dias(i.dCompra)}d em estoque`)}</div>
+    <div class="det"><div class="dd">
+      ${i.foto?`<div class="ph" style="background-image:url(${i.foto})"></div>`:''}
+      <div class="meta">${vd?'✅ Vendido em '+(i.dVenda?i.dVenda.split('-').reverse().join('/'):'—'):'📦 Em estoque'} · ${esc(i.cat)}${i.mem?' · '+esc(i.mem):''}${i.sistema?' · '+esc(i.sistema):''}${i.sistema==='iPhone'&&i.bateria!==''&&i.bateria!=null?' · 🔋'+esc(i.bateria)+'%':''} · ${esc(i.estado)}</div>
+      ${!vd?`<div class="meta">${dias(i.dCompra)>cfg.dias?`<span class="warn">Parado há ${dias(i.dCompra)} dias</span>`:`Há ${dias(i.dCompra)} dias em estoque`}</div>`:''}
+      ${i.obs?`<div class="meta">📝 ${esc(i.obs)}</div>`:''}
       <div class="row"><span>Comprei</span><b>${brl(+i.compra||0)}</b></div>
-      <div class="row"><span>Extras</span><b>${brl(custo(i)-(+i.compra||0))}</b></div>
+      <div class="row"><span>Extras</span><b>${brl(C-(+i.compra||0))}</b></div>
+      <div class="row"><span>Custo total</span><b>${brl(C)}</b></div>
       ${vd?`<div class="row"><span>Vendi</span><b>${brl(+i.venda)}</b></div>
-        <div class="lucro"><span class="meta ${custo(i)&&l/custo(i)*100<cfg.margem?'warn':''}">Lucro · ${pct(custo(i)?l/custo(i)*100:0)}${custo(i)&&l/custo(i)*100<cfg.margem?' ⚠ abaixo da meta':''}</span><b class="${l>=0?'pos':'neg'}">${l>=0?'+':''}${brl(l)}</b></div>`
-        :`<div class="lucro"><span class="meta">Custo total</span><b>${brl(custo(i))}</b></div>${cfg.margem>0?`<div class="row"><span>Sugestão (${cfg.margem}%)</span><b class="pos">${brl(Math.ceil(custo(i)*(1+cfg.margem/100)))}</b></div>`:''}<button class="pri sm sell" data-sell="${i.id}">💰 Marcar como vendido</button>`}
-    </div></div>`;
+        <div class="lucro"><span class="meta ${abaixo?'warn':''}">Lucro · ${pct(C?l/C*100:0)}${abaixo?' ⚠ abaixo da meta':''}</span><b class="${l>=0?'pos':'neg'}">${l>=0?'+':''}${brl(l)}</b></div>`
+        :(sug?`<div class="row"><span>Sugestão (${cfg.margem}%)</span><b class="pos">${brl(sug)}</b></div>`:'')}
+      <div class="dact"><button class="sm" data-edit="${i.id}">✏️ Editar</button>${vd?'':`<button class="pri sm" data-sell="${i.id}">💰 Marcar como vendido</button>`}</div>
+    </div></div></div>`;
 }
 
 /* ---- modal ---- */
@@ -517,7 +549,11 @@ function setView(v){
 $('nav').onclick=e=>{const b=e.target.closest('button');if(b)setView(b.dataset.v)};
 $('btnCancel').onclick=close_;$('btnX').onclick=close_;
 $('ov').onclick=e=>{if(e.target===$('ov'))close_()};
-$('grid').onclick=e=>{const sb=e.target.closest('[data-sell]');if(sb)return open_(sb.dataset.sell,true);const c=e.target.closest('.item');if(c)open_(c.dataset.id)};
+$('grid').onclick=e=>{
+  const sb=e.target.closest('[data-sell]');if(sb)return open_(sb.dataset.sell,true);
+  const eb=e.target.closest('[data-edit]');if(eb)return open_(eb.dataset.edit);
+  const h=e.target.closest('.head');if(h){const it=h.parentElement,on=it.classList.toggle('open');h.setAttribute('aria-expanded',on);on?abertos.add(it.dataset.id):abertos.delete(it.dataset.id)}
+};
 $('per').onchange=render;$('cfil').onchange=render;
 $('btnDup').onclick=()=>{editId=null;$('mt').textContent='Novo produto (cópia)';$('btnDel').hidden=true;$('btnDup').hidden=true;$('venda').value='';$('dVenda').value='';$('sit').value='0';drawSit();vendaShow();$('dCompra').value=hoje();calc()};
 /* Enter = proximo campo */
