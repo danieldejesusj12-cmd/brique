@@ -520,7 +520,7 @@ function card(i){
   const abaixo=vd&&C&&l/(C*q)*100<cfg.margem;
   return `<div class="item ${open?'open':''}" data-id="${i.id}">
     <div class="ph2">${i.foto?`<img class="pimg${i.fr&&+i.fr<.5?' wide':''}" src="${i.foto}" alt="">`:icone(i.cat)}
-      <span class="badge ${vd?'v':'e'}">${vd?'VENDIDO':'EM ESTOQUE'}${q>1?' · '+q+' UN.':''}</span>
+      <span class="badge ${vd?'v':'e'}">${q} UND ${vd?'VENDIDO':'EM ESTOQUE'}</span>
       <button type="button" class="sellpill vm" data-more="1">${open?'Ver menos ▴':'Ver mais ▾'}</button>
     </div>
     <div class="info">
