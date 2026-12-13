@@ -524,7 +524,7 @@ function card(i){
       <button type="button" class="sellpill vm" data-more="1">${open?'Ver menos ▴':'Ver mais ▾'}</button>
     </div>
     <div class="info">
-      <div class="top"><div><h3>${esc(i.nome)}</h3>${(i.mem||q>1)?`<div class="mem">${[i.mem?esc(i.mem):'',q>1?q+' un.':''].filter(Boolean).join(' · ')}</div>`:''}</div>
+      <div class="top"><div><h3>${esc(i.nome)}</h3>${(()=>{const bat=i.sistema==='iPhone'&&i.bateria!==''&&i.bateria!=null?'🔋 '+esc(i.bateria)+'%':'';const t=[i.mem?esc(i.mem):'',bat,q>1?q+' un.':''].filter(Boolean).join(' · ');return t?`<div class="mem">${t}</div>`:''})()}</div>
         <div class="pr"><b class="${vd?'pos':''}">${preco}</b><small>${rot}</small></div></div>
       ${vd?'':`<button type="button" class="pri more" data-sell="${i.id}">💰 Vender</button>`}
       <div class="det"><div class="dd"><div class="ddi">
