@@ -211,6 +211,8 @@ html.claro .saldo.neg small{color:#b91c1c}
 .chip,.sw i,.cores i{transition:transform .18s cubic-bezier(.22,1,.36,1),background-color .25s,border-color .25s,outline-color .25s}
 .sw i:active,.chip:active{transform:scale(.94)}
 .nav button{transition:color .3s,background-color .3s,border-color .3s,transform .18s}
+.sellpill.vm{background:rgba(0,0,0,.62);color:#fff;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);border:1px solid #fff3}
+.item .more.pri{padding:11px 16px;font-size:15px}
 .sellpill{transition:transform .18s cubic-bezier(.22,1,.36,1),filter .25s}
 @keyframes viewIn{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
 @keyframes fadeIn{from{opacity:0}to{opacity:1}}
@@ -521,12 +523,12 @@ function card(i){
   return `<div class="item ${open?'open':''}" data-id="${i.id}">
     <div class="ph2">${i.foto?`<img class="pimg${i.fr&&+i.fr<.5?' wide':''}" src="${i.foto}" alt="">`:icone(i.cat)}
       <span class="badge ${vd?'v':'e'}">${vd?'VENDIDO':'EM ESTOQUE'}${q>1?' · '+q+' UN.':''}</span>
-      ${vd?'':`<button type="button" class="sellpill" data-sell="${i.id}">💰 Vender</button>`}
+      <button type="button" class="sellpill vm" data-more="1">${open?'Ver menos ▴':'Ver mais ▾'}</button>
     </div>
     <div class="info">
       <div class="top"><div><h3>${esc(i.nome)}</h3>${(i.mem||q>1)?`<div class="mem">${[i.mem?esc(i.mem):'',q>1?q+' un.':''].filter(Boolean).join(' · ')}</div>`:''}</div>
         <div class="pr"><b class="${vd?'pos':''}">${preco}</b><small>${rot}</small></div></div>
-      <button type="button" class="sm more" data-more="1">${open?'Ver menos ▴':'Ver mais ▾'}</button>
+      ${vd?'':`<button type="button" class="pri more" data-sell="${i.id}">💰 Vender</button>`}
       <div class="det"><div class="dd"><div class="ddi">
         <div class="meta">${vd?'✅ Vendido em '+(i.dVenda?i.dVenda.split('-').reverse().join('/'):'—'):'📦 Em estoque'} · ${esc(i.cat)}${i.mem?' · '+esc(i.mem):''}${i.sistema?' · '+esc(i.sistema):''}${i.sistema==='iPhone'&&i.bateria!==''&&i.bateria!=null?' · 🔋'+esc(i.bateria)+'%':''} · ${esc(i.estado)}</div>
         ${!vd?`<div class="meta">${dias(i.dCompra)>cfg.dias?`<span class="warn">Parado há ${dias(i.dCompra)} dias</span>`:`Há ${dias(i.dCompra)} dias em estoque`}</div>`:''}
