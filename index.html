@@ -146,6 +146,7 @@ details.help b{color:var(--txt)}
 .chips{scrollbar-width:none}.chips::-webkit-scrollbar{display:none}
 .chip{flex:1 0 auto;padding:10px 4px;text-align:center;border-radius:10px;background:var(--card);border:1px solid var(--line);color:var(--txt);font-weight:600;cursor:pointer;font-size:13px}
 .chip.on{background:var(--acc);border-color:var(--acc);color:#04210f}
+.nextb{position:fixed;right:calc(12px + env(safe-area-inset-right));z-index:70;display:none;box-shadow:0 6px 20px #000a;padding:10px 18px}
 .fab{position:fixed;right:calc(20px + env(safe-area-inset-right));bottom:calc(20px + env(safe-area-inset-bottom));width:60px;height:60px;border-radius:50%;font-size:30px;padding:0;box-shadow:0 8px 24px #22c55e55;z-index:20}
 </style>
 </head>
@@ -223,6 +224,8 @@ details.help b{color:var(--txt)}
     <div class="act"><button type="button" id="btnCM">Cancelar</button><button type="submit" class="pri">Salvar</button></div>
   </form>
 </div>
+
+<button type="button" class="pri nextb" id="nextBtn">Próximo ➜</button>
 
 <button class="pri fab" id="fab" title="Novo produto">+</button>
 
@@ -460,6 +463,21 @@ $('ov').onclick=e=>{if(e.target===$('ov'))close_()};
 $('grid').onclick=e=>{const sb=e.target.closest('[data-sell]');if(sb)return open_(sb.dataset.sell,true);const c=e.target.closest('.item');if(c)open_(c.dataset.id)};
 $('per').onchange=render;$('cfil').onchange=render;
 $('btnDup').onclick=()=>{editId=null;$('mt').textContent='Novo produto (cópia)';$('btnDel').hidden=true;$('btnDup').hidden=true;$('venda').value='';$('dVenda').value='';$('dCompra').value=hoje();calc()};
+/* Enter = proximo campo */
+const campos=()=>[...$('form').querySelectorAll('input:not([type=hidden]),textarea')].filter(e=>e.offsetParent!==null&&!e.disabled);
+let lastF=null,hideT=null;
+function proximo(cur){const f=campos();const n=f[f.indexOf(cur)+1];if(n){n.focus();try{n.scrollIntoView({block:'center'})}catch{}}else cur.blur()}
+function posNext(){const v=window.visualViewport,b=$('nextBtn');b.style.bottom=(v?Math.max(0,window.innerHeight-(v.height+v.offsetTop)):0)+10+'px'}
+$('form').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.tagName==='INPUT'){e.preventDefault();proximo(e.target)}});
+$('form').addEventListener('focusin',e=>{
+  const t=e.target;if(!/^(INPUT|TEXTAREA)$/.test(t.tagName))return;
+  clearTimeout(hideT);lastF=t;t.setAttribute('enterkeyhint','next');
+  const f=campos();$('nextBtn').textContent=f.indexOf(t)===f.length-1?'Pronto ✓':'Próximo ➜';
+  $('nextBtn').style.display='block';posNext();
+});
+$('form').addEventListener('focusout',()=>{hideT=setTimeout(()=>{$('nextBtn').style.display='none'},400)});
+$('nextBtn').onclick=()=>{if(lastF)proximo(lastF)};
+if(window.visualViewport){visualViewport.addEventListener('resize',posNext);visualViewport.addEventListener('scroll',posNext)}
 let mTipo='in';
 function openM(t){
   mTipo=t;$('mmt').textContent=t==='in'?'Depósito':t==='out'?'Retirada':'Saldo inicial';
