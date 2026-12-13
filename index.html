@@ -216,7 +216,7 @@ details.help b{color:var(--txt)}
   <form class="modal" id="formM" style="max-width:420px">
     <div class="mh"><h2 id="mmt">Depósito</h2><button type="button" class="x" id="btnXM" aria-label="Fechar">✕</button></div>
     <div class="f">
-      <div class="full"><label id="lMv">Valor (R$) *</label><input id="mv" type="number" step="0.01" min="0" required placeholder="0,00"></div>
+      <div class="full"><label id="lMv">Valor (R$) *</label><input id="mv" class="money" type="text" inputmode="numeric" autocomplete="off" required placeholder="0,00"></div>
       <div class="full" id="mdW"><label>Descrição</label><input id="md" placeholder="Ex: aporte, frete, retirada pessoal"></div>
       <div class="full"><label id="lMt">Data</label><input id="mt2" type="date" required></div>
     </div>
@@ -248,14 +248,14 @@ details.help b{color:var(--txt)}
       <div><label>Estado</label>
         <select id="estado"><option>Seminovo</option><option>Novo</option><option>Defeito</option></select>
       </div>
-      <div><label>Comprado por (R$) *</label><input id="compra" type="number" step="0.01" min="0" required placeholder="0,00"></div>
+      <div><label>Comprado por (R$) *</label><input id="compra" class="money" type="text" inputmode="numeric" autocomplete="off" required placeholder="0,00"></div>
       <div><label>Data da compra</label><input id="dCompra" type="date"></div>
       <div class="full">
         <label>Custos extras (reparo, peça, frete, limpeza...)</label>
         <div class="extras" id="extras"></div>
         <button type="button" class="sm" id="addEx" style="margin-top:8px">+ Adicionar custo</button>
       </div>
-      <div class="full"><label>Preço de venda (R$)</label><input id="venda" type="number" step="0.01" min="0" placeholder="Vazio = em estoque"><input id="dVenda" type="hidden"></div>
+      <div class="full"><label>Preço de venda (R$)</label><input id="venda" class="money" type="text" inputmode="numeric" autocomplete="off" placeholder="Vazio = em estoque"><input id="dVenda" type="hidden"></div>
       <div class="full"><label>Observações</label><textarea id="obs" rows="2" placeholder="IMEI, de quem comprou, comprador, garantia..."></textarea></div>
       <div class="full calc"><span id="calcL">Lucro estimado</span><b id="calcV">R$ 0,00</b></div>
     </div>
@@ -391,20 +391,23 @@ function card(i){
 }
 
 /* ---- modal ---- */
+const money=s=>{s=String(s??'');return s===''?0:(parseFloat(s.replace(/\./g,'').replace(',','.'))||0)};
+const fmtIn=n=>(n===''||n==null||isNaN(+n))?'':(+n).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
+document.addEventListener('input',e=>{const el=e.target;if(el.classList&&el.classList.contains('money')){const d=el.value.replace(/\D/g,'').replace(/^0+/,'').slice(0,11);el.value=d?fmtIn(parseInt(d,10)/100):''}},true);
 function exRow(d={}){
   const r=document.createElement('div');r.className='ex';
-  r.innerHTML=`<input placeholder="Descrição (ex: troca de tela)" value="${esc(d.desc||'')}"><input type="number" step="0.01" min="0" placeholder="R$" value="${d.valor??''}"><button type="button" class="dng" title="Remover">✕</button>`;
+  r.innerHTML=`<input placeholder="Descrição (ex: troca de tela)" value="${esc(d.desc||'')}"><input class="money" type="text" inputmode="numeric" autocomplete="off" placeholder="R$ 0,00" value="${fmtIn(d.valor)}"><button type="button" class="dng" title="Remover">✕</button>`;
   r.querySelector('button').onclick=()=>{r.remove();calc()};
   r.querySelectorAll('input').forEach(x=>x.oninput=calc);
   $('extras').appendChild(r);
 }
 function setFoto(){const p=$('pv');p.style.backgroundImage=cur.foto?`url(${cur.foto})`:'';p.textContent=cur.foto?'':'📷'}
 function calc(){
-  const compra=+$('compra').value||0;
-  const ex=[...$('extras').querySelectorAll('.ex')].reduce((s,r)=>s+(+r.children[1].value||0),0);
+  const compra=money($('compra').value);
+  const ex=[...$('extras').querySelectorAll('.ex')].reduce((s,r)=>s+money(r.children[1].value),0);
   const c=compra+ex, vv=$('venda').value;
   if(vv===''){ $('calcL').textContent='Custo total até agora'; $('calcV').textContent=brl(c); $('calcV').className=''; }
-  else{ const l=+vv-c; $('calcL').textContent='Lucro'; $('calcV').textContent=(l>=0?'+':'')+brl(l); $('calcV').className=l>=0?'pos':'neg'; }
+  else{ const l=money(vv)-c; $('calcL').textContent='Lucro'; $('calcV').textContent=(l>=0?'+':'')+brl(l); $('calcV').className=l>=0?'pos':'neg'; }
 }
 const COM_MEM=['Celular','Tablet','Notebook'];
 const MEMS=['64GB','128GB','256GB','512GB','1TB'];
@@ -424,8 +427,8 @@ function open_(id,foco){
   cur={foto:i?.foto||'',cor:i?.cor||''};
   $('mt').textContent=i?'Editar produto':'Novo produto';
   $('nome').value=i?.nome||''; $('cat').value=i?.cat||'Celular'; $('estado').value=i?.estado||'Seminovo';
-  $('compra').value=i?.compra??''; $('dCompra').value=i?.dCompra||hoje();
-  $('venda').value=i?.venda??''; $('dVenda').value=i?.dVenda||''; $('obs').value=i?.obs||'';
+  $('compra').value=fmtIn(i?.compra); $('dCompra').value=i?.dCompra||hoje();
+  $('venda').value=fmtIn(i?.venda); $('dVenda').value=i?.dVenda||''; $('obs').value=i?.obs||'';
   $('extras').innerHTML=''; (i?.extras||[]).forEach(exRow);
   $('mem').value=i?.mem||'';$('sis').value=i?.sistema||'';$('bat').value=i?.bateria??'';drawMem();drawSis();memShow();$('btnDel').hidden=!i; $('btnDup').hidden=!i; setFoto(); calc();
   $('ov').classList.add('on');
@@ -463,7 +466,7 @@ function openM(t){
   $('lMv').textContent=t==='ini'?'Saldo inicial (R$) *':'Valor (R$) *';
   $('lMt').textContent=t==='ini'?'Começar a controlar em':'Data';
   $('mdW').style.display=t==='ini'?'none':'';
-  $('mv').value=t==='ini'&&cx.inicio?cx.inicial:'';$('md').value='';$('mt2').value=t==='ini'&&cx.inicio?cx.inicio:hoje();
+  $('mv').value=t==='ini'&&cx.inicio?fmtIn(cx.inicial):'';$('md').value='';$('mt2').value=t==='ini'&&cx.inicio?cx.inicio:hoje();
   $('ovM').classList.add('on');
 }
 const closeM=()=>$('ovM').classList.remove('on');
@@ -474,7 +477,7 @@ $('vCaixa').onclick=e=>{
 };
 $('btnXM').onclick=closeM;$('btnCM').onclick=closeM;$('ovM').onclick=e=>{if(e.target===$('ovM'))closeM()};
 $('formM').onsubmit=e=>{
-  e.preventDefault();const v=+$('mv').value;if(!(v>=0))return;
+  e.preventDefault();const v=money($('mv').value);if(!(v>=0))return;
   if(mTipo==='ini'){cx.inicial=v;cx.inicio=$('mt2').value}
   else cx.movs.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,5),t:Date.now(),tipo:mTipo,valor:v,desc:$('md').value.trim(),data:$('mt2').value});
   cxSave();closeM();render();
@@ -504,9 +507,9 @@ $('venda').addEventListener('input',()=>{if($('venda').value&&!$('dVenda').value
 $('btnDel').onclick=()=>{if(confirm('Excluir este produto? Não dá para desfazer.')){items=items.filter(x=>x.id!==editId);save();close_();render()}};
 $('form').onsubmit=e=>{
   e.preventDefault();
-  const extras=[...$('extras').querySelectorAll('.ex')].map(r=>({desc:r.children[0].value.trim(),valor:+r.children[1].value||0})).filter(x=>x.desc||x.valor);
+  const extras=[...$('extras').querySelectorAll('.ex')].map(r=>({desc:r.children[0].value.trim(),valor:money(r.children[1].value)})).filter(x=>x.desc||x.valor);
   const d={nome:$('nome').value.trim(),cat:$('cat').value,mem:COM_MEM.includes($('cat').value)?$('mem').value:'',sistema:$('cat').value==='Celular'?$('sis').value:'',bateria:$('cat').value==='Celular'&&$('sis').value==='iPhone'?$('bat').value:'',estado:$('estado').value,cor:cur.cor,foto:cur.foto,
-    compra:+$('compra').value||0,dCompra:$('dCompra').value,extras,venda:$('venda').value,dVenda:$('dVenda').value,obs:$('obs').value.trim()};
+    compra:money($('compra').value),dCompra:$('dCompra').value,extras,venda:$('venda').value===''?'':String(money($('venda').value)),dVenda:$('dVenda').value,obs:$('obs').value.trim()};
   if(editId){const i=items.find(x=>x.id===editId);Object.assign(i,d)}
   else items.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),criado:Date.now(),...d});
   save();close_();render();
