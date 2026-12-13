@@ -141,6 +141,11 @@ details.help summary{cursor:pointer;font-weight:700}
 details.help ol{margin:10px 0 0 18px;display:flex;flex-direction:column;gap:6px;color:var(--mut);font-size:14px;line-height:1.4}
 details.help b{color:var(--txt)}
 @media(max-width:560px){.nav button{padding:10px 4px;font-size:14px}}
+.f>*{min-width:0}
+.chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;-webkit-overflow-scrolling:touch}
+.chips{scrollbar-width:none}.chips::-webkit-scrollbar{display:none}
+.chip{flex:1 0 auto;padding:10px 4px;text-align:center;border-radius:10px;background:var(--card);border:1px solid var(--line);color:var(--txt);font-weight:600;cursor:pointer;font-size:13px}
+.chip.on{background:var(--acc);border-color:var(--acc);color:#04210f}
 .fab{position:fixed;right:calc(20px + env(safe-area-inset-right));bottom:calc(20px + env(safe-area-inset-bottom));width:60px;height:60px;border-radius:50%;font-size:30px;padding:0;box-shadow:0 8px 24px #22c55e55;z-index:20}
 </style>
 </head>
@@ -237,9 +242,7 @@ details.help b{color:var(--txt)}
       <div><label>Categoria</label>
         <select id="cat"><option>Celular</option><option>Notebook</option><option>Console / Games</option><option>Fone / Áudio</option><option>Smartwatch</option><option>Tablet</option><option>Acessório</option><option>Outro</option></select>
       </div>
-      <div id="memW"><label>Memória</label>
-        <select id="mem"><option value="">Não informar</option><option>8GB</option><option>16GB</option><option>32GB</option><option>64GB</option><option>128GB</option><option>256GB</option><option>512GB</option><option>1TB</option><option>2TB</option></select>
-      </div>
+      <div id="memW" class="full"><label>Memória</label><div class="chips" id="memChips"></div><input type="hidden" id="mem"></div>
       <div><label>Estado</label>
         <select id="estado"><option>Seminovo</option><option>Novo</option><option>Defeito</option></select>
       </div>
@@ -402,6 +405,10 @@ function calc(){
   else{ const l=+vv-c; $('calcL').textContent='Lucro'; $('calcV').textContent=(l>=0?'+':'')+brl(l); $('calcV').className=l>=0?'pos':'neg'; }
 }
 const COM_MEM=['Celular','Tablet','Notebook'];
+const MEMS=['32GB','64GB','128GB','256GB','512GB','1TB'];
+function drawMem(){const v=$('mem').value;const l=v&&!MEMS.includes(v)?[v,...MEMS]:MEMS;
+  $('memChips').innerHTML=l.map(m=>`<button type="button" class="chip ${m===v?'on':''}" data-m="${m}">${m}</button>`).join('')}
+$('memChips').onclick=e=>{const c=e.target.closest('.chip');if(!c)return;$('mem').value=$('mem').value===c.dataset.m?'':c.dataset.m;drawMem()};
 const memShow=()=>{$('memW').style.display=COM_MEM.includes($('cat').value)?'':'none'};
 function open_(id,foco){
   editId=id;
@@ -412,7 +419,7 @@ function open_(id,foco){
   $('compra').value=i?.compra??''; $('dCompra').value=i?.dCompra||hoje();
   $('venda').value=i?.venda??''; $('dVenda').value=i?.dVenda||''; $('obs').value=i?.obs||'';
   $('extras').innerHTML=''; (i?.extras||[]).forEach(exRow);
-  $('mem').value=i?.mem||'';memShow();$('btnDel').hidden=!i; $('btnDup').hidden=!i; setFoto(); calc();
+  $('mem').value=i?.mem||'';drawMem();memShow();$('btnDel').hidden=!i; $('btnDup').hidden=!i; setFoto(); calc();
   $('ov').classList.add('on');
   if(foco){$('venda').focus();$('venda').scrollIntoView({block:'center'})}
 }
