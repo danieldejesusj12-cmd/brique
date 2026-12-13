@@ -276,8 +276,7 @@ html.claro .saldo.neg small{color:#b91c1c}
     <ol>
       <li>Toque em <b>⚙ Saldo inicial</b> e informe quanto dinheiro você tem hoje para os negócios e a data em que começa a controlar.</li>
       <li>Ao cadastrar um produto, o <b>valor pago + custos extras</b> <b>sai</b> do caixa automaticamente, na data da compra.</li>
-      <li>Se o produto é algo que você <b>já tinha</b> e não investiu dinheiro, escolha <b>🎁 Já tinha</b> no cadastro: ele não sai do caixa, e a venda entra normalmente.</li>
-      <li>Ao tocar em <b>💰 Vender</b> e confirmar o preço, o valor <b>entra</b> no caixa, na data da venda.</li>
+      <li>Ao preencher o <b>Preço de venda</b> do produto, o valor <b>entra</b> no caixa, na data da venda.</li>
       <li><b>Depósito / Retirada</b> servem para dinheiro que não é de produto: colocar mais dinheiro no negócio, tirar para uso pessoal, pagar uma taxa etc.</li>
       <li>Se você editar ou excluir um produto, o caixa se ajusta sozinho. Lançamentos manuais podem ser apagados no extrato com o ✕.</li>
       <li>Compras com data <b>anterior</b> ao início do caixa não são descontadas, porque o saldo inicial já considera esse dinheiro gasto.</li>
@@ -343,8 +342,7 @@ html.claro .saldo.neg small{color:#b91c1c}
       <div><label>Estado</label>
         <select id="estado"><option>Seminovo</option><option>Novo</option><option>Defeito</option></select>
       </div>
-      <div class="full"><label>Origem do produto</label><div class="chips" id="oriChips"></div><input type="hidden" id="ori" value="0"><small id="oriH" style="display:none;color:var(--mut);font-size:12.5px;line-height:1.35;margin-top:6px"></small></div>
-      <div class="full"><label id="lCompra">Comprado por (R$) — preço de custo</label><input id="compra" class="money" type="tel" inputmode="numeric" autocomplete="off" placeholder="0,00"></div>
+      <div class="full"><label>Comprado por (R$) — preço de custo *</label><input id="compra" class="money" type="tel" inputmode="numeric" autocomplete="off" required placeholder="0,00"></div>
       <div class="full"><label>Preço de venda (R$) — quanto você quer vender</label><input id="preco" class="money" type="tel" inputmode="numeric" autocomplete="off" placeholder="0,00"><div class="sug" id="sug"></div></div>
       <div class="full"><label>Quantidade em estoque</label><div class="step"><button type="button" id="qm" aria-label="Menos">−</button><input id="qtd" type="tel" inputmode="numeric" maxlength="4" value="1" aria-label="Quantidade"><button type="button" id="qp" aria-label="Mais">+</button></div></div>
       <div class="full"><label>Data da compra</label><input id="dCompra" type="date"></div>
@@ -416,7 +414,7 @@ function cxCalc(){
   const ini=cx.inicio||'0000-00-00', E=[];
   items.forEach(i=>{
     const dc=i.dCompra||hoje();
-    if(dc>=ini&&!i.semCaixa)E.push({data:dc,desc:i.nome+(qt(i)>1?' ×'+qt(i):''),tipo:'compra',valor:-custo(i)*qt(i),item:i.id,t:i.criado||0});
+    if(dc>=ini)E.push({data:dc,desc:i.nome+(qt(i)>1?' ×'+qt(i):''),tipo:'compra',valor:-custo(i)*qt(i),item:i.id,t:i.criado||0});
     if(vendido(i)){const dv=i.dVenda||dc;if(dv>=ini)E.push({data:dv,desc:i.nome+(qt(i)>1?' ×'+qt(i):''),tipo:'venda',valor:(+i.venda)*qt(i),item:i.id,t:i.criado||0})}
   });
   (cx.movs||[]).forEach(m=>E.push({data:m.data,desc:m.desc||(m.tipo==='in'?'Depósito':'Retirada'),tipo:m.tipo,valor:m.tipo==='in'?+m.valor:-m.valor,mov:m.id,t:m.t||0}));
@@ -530,7 +528,6 @@ function card(i){
         <div class="pr"><b class="${vd?'pos':''}">${preco}</b><small>${rot}</small></div></div>
       <button type="button" class="sm more" data-more="1">${open?'Ver menos ▴':'Ver mais ▾'}</button>
       <div class="det"><div class="dd"><div class="ddi">
-        ${i.semCaixa?`<div class="meta">🎁 Já tinha · não saiu do caixa</div>`:''}
         <div class="meta">${vd?'✅ Vendido em '+(i.dVenda?i.dVenda.split('-').reverse().join('/'):'—'):'📦 Em estoque'} · ${esc(i.cat)}${i.mem?' · '+esc(i.mem):''}${i.sistema?' · '+esc(i.sistema):''}${i.sistema==='iPhone'&&i.bateria!==''&&i.bateria!=null?' · 🔋'+esc(i.bateria)+'%':''} · ${esc(i.estado)}</div>
         ${!vd?`<div class="meta">${dias(i.dCompra)>cfg.dias?`<span class="warn">Parado há ${dias(i.dCompra)} dias</span>`:`Há ${dias(i.dCompra)} dias em estoque`}</div>`:''}
         ${i.obs?`<div class="meta">📝 ${esc(i.obs)}</div>`:''}
@@ -578,18 +575,13 @@ const memShow=()=>{const cel=$('cat').value==='Celular';
   $('memW').style.display=temMem($('cat').value)?'':'none';
   $('sisW').style.display=cel?'':'none';
   $('batW').style.display=cel&&$('sis').value==='iPhone'?'':'none'};
-const ORIS=[['0','🛒 Comprei'],['1','🎁 Já tinha']];
-function drawOri(){const v=$('ori').value;$('oriChips').innerHTML=ORIS.map(([k,l])=>`<button type="button" class="chip ${k===v?'on':''}" data-o="${k}">${l}</button>`).join('');
-  const ja=v==='1';$('lCompra').textContent=ja?'Valor do produto (R$) — opcional':'Comprado por (R$) — preço de custo';
-  $('oriH').style.display=ja?'block':'none';$('oriH').textContent=ja?'Não sai do caixa. Deixe 0 se você não investiu nada. Se informar um valor, ele só entra no cálculo do lucro.':''}
-$('oriChips').onclick=e=>{const c=e.target.closest('.chip');if(c){$('ori').value=c.dataset.o;drawOri()}};
 function open_(id){
   editId=id;
   const i=id?items.find(x=>x.id===id):null;
   cur={foto:i?.foto||'',cor:i?.cor||'',fr:i?.fr||''};
   $('mt').textContent=i?'Editar produto':'Novo produto';
   $('nome').value=i?.nome||''; setCat(i?.cat||'Celular'); $('estado').value=i?.estado||cfg.estadoPad||'Seminovo';
-  $('compra').value=fmtIn(i?.compra); $('preco').value=fmtIn(i?.preco); $('qtd').value=i?qt(i):1;$('ori').value=i&&i.semCaixa?'1':'0';drawOri(); $('dCompra').value=i?.dCompra||hoje();
+  $('compra').value=fmtIn(i?.compra); $('preco').value=fmtIn(i?.preco); $('qtd').value=i?qt(i):1; $('dCompra').value=i?.dCompra||hoje();
   $('obs').value=i?.obs||'';
   $('extras').innerHTML=''; (i?.extras||[]).forEach(exRow);
   $('mem').value=i?.mem||'';$('sis').value=i?.sistema||'';$('bat').value=i?.bateria??'';drawMem();drawSis();memShow();$('btnDel').hidden=!i; $('btnDup').hidden=!i; setFoto(); calc();
@@ -793,7 +785,7 @@ $('form').onsubmit=e=>{
   e.preventDefault();
   const extras=[...$('extras').querySelectorAll('.ex')].map(r=>({desc:r.children[0].value.trim(),valor:money(r.children[1].value)})).filter(x=>x.desc||x.valor);
   const d={nome:$('nome').value.trim(),cat:$('cat').value,mem:temMem($('cat').value)?$('mem').value:'',sistema:$('cat').value==='Celular'?$('sis').value:'',bateria:$('cat').value==='Celular'&&$('sis').value==='iPhone'?$('bat').value:'',estado:$('estado').value,cor:cur.cor,foto:cur.foto,fr:cur.fr||'',
-    compra:money($('compra').value),dCompra:$('dCompra').value,preco:money($('preco').value)||'',qtd:Math.max(1,parseInt($('qtd').value)||1),semCaixa:$('ori').value==='1',extras,obs:$('obs').value.trim()};
+    compra:money($('compra').value),dCompra:$('dCompra').value,preco:money($('preco').value)||'',qtd:Math.max(1,parseInt($('qtd').value)||1),extras,obs:$('obs').value.trim()};
   if(editId){const i=items.find(x=>x.id===editId);Object.assign(i,d)}
   else items.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),criado:Date.now(),vendido:false,venda:'',dVenda:'',...d});
   save();close_();render();
