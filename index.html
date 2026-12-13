@@ -237,6 +237,9 @@ details.help b{color:var(--txt)}
       <div><label>Categoria</label>
         <select id="cat"><option>Celular</option><option>Notebook</option><option>Console / Games</option><option>Fone / Áudio</option><option>Smartwatch</option><option>Tablet</option><option>Acessório</option><option>Outro</option></select>
       </div>
+      <div id="memW"><label>Memória</label>
+        <select id="mem"><option value="">Não informar</option><option>8GB</option><option>16GB</option><option>32GB</option><option>64GB</option><option>128GB</option><option>256GB</option><option>512GB</option><option>1TB</option><option>2TB</option></select>
+      </div>
       <div><label>Estado</label>
         <select id="estado"><option>Seminovo</option><option>Novo</option><option>Defeito</option></select>
       </div>
@@ -331,7 +334,7 @@ function render(){
   const q=$('q').value.toLowerCase().trim();
   let list=items.filter(i=>filtro==='todos'||(filtro==='vendido')===vendido(i));
   if($('cfil').value)list=list.filter(i=>i.cat===$('cfil').value);
-  if(q)list=list.filter(i=>[i.nome,i.cat,i.estado,i.obs].join(' ').toLowerCase().includes(q));
+  if(q)list=list.filter(i=>[i.nome,i.cat,i.mem,i.estado,i.obs].join(' ').toLowerCase().includes(q));
   const o=$('ord').value;
   list.sort((a,b)=>o==='lucro'?lucro(b)-lucro(a):o==='pior'?lucro(a)-lucro(b):o==='nome'?a.nome.localeCompare(b.nome):o==='parado'?dias(b.dCompra)-dias(a.dCompra):(b.criado||0)-(a.criado||0));
   $('grid').innerHTML=list.length?list.map(card).join(''):
@@ -373,7 +376,7 @@ function card(i){
     </div>
     <div class="info">
       <h3>${esc(i.nome)}</h3>
-      <div class="meta">${esc(i.cat)} · ${esc(i.estado)} · ${vd?'vendido em '+(i.dVenda?i.dVenda.split('-').reverse().join('/'):'—'):(dias(i.dCompra)>30?`<span class="warn">parado há ${dias(i.dCompra)}d</span>`:`há ${dias(i.dCompra)}d em estoque`)}</div>
+      <div class="meta">${esc(i.cat)}${i.mem?' · '+esc(i.mem):''} · ${esc(i.estado)} · ${vd?'vendido em '+(i.dVenda?i.dVenda.split('-').reverse().join('/'):'—'):(dias(i.dCompra)>30?`<span class="warn">parado há ${dias(i.dCompra)}d</span>`:`há ${dias(i.dCompra)}d em estoque`)}</div>
       <div class="row"><span>Comprei</span><b>${brl(+i.compra||0)}</b></div>
       <div class="row"><span>Extras</span><b>${brl(custo(i)-(+i.compra||0))}</b></div>
       ${vd?`<div class="row"><span>Vendi</span><b>${brl(+i.venda)}</b></div>
@@ -398,6 +401,8 @@ function calc(){
   if(vv===''){ $('calcL').textContent='Custo total até agora'; $('calcV').textContent=brl(c); $('calcV').className=''; }
   else{ const l=+vv-c; $('calcL').textContent='Lucro'; $('calcV').textContent=(l>=0?'+':'')+brl(l); $('calcV').className=l>=0?'pos':'neg'; }
 }
+const COM_MEM=['Celular','Tablet','Notebook'];
+const memShow=()=>{$('memW').style.display=COM_MEM.includes($('cat').value)?'':'none'};
 function open_(id,foco){
   editId=id;
   const i=id?items.find(x=>x.id===id):null;
@@ -407,7 +412,7 @@ function open_(id,foco){
   $('compra').value=i?.compra??''; $('dCompra').value=i?.dCompra||hoje();
   $('venda').value=i?.venda??''; $('dVenda').value=i?.dVenda||''; $('obs').value=i?.obs||'';
   $('extras').innerHTML=''; (i?.extras||[]).forEach(exRow);
-  $('btnDel').hidden=!i; $('btnDup').hidden=!i; setFoto(); calc();
+  $('mem').value=i?.mem||'';memShow();$('btnDel').hidden=!i; $('btnDup').hidden=!i; setFoto(); calc();
   $('ov').classList.add('on');
   if(foco){$('venda').focus();$('venda').scrollIntoView({block:'center'})}
 }
@@ -469,11 +474,12 @@ $('btnUpd').onclick=async()=>{
 };
 $('btnCsv').onclick=()=>{
   const q=x=>'"'+String(x??'').replace(/"/g,'""')+'"';
-  const rows=[['Produto','Categoria','Estado','Compra','Extras','Custo total','Venda','Lucro','Data compra','Data venda','Obs']];
-  items.forEach(i=>rows.push([i.nome,i.cat,i.estado,i.compra,custo(i)-(+i.compra||0),custo(i),vendido(i)?i.venda:'',vendido(i)?lucro(i):'',i.dCompra,i.dVenda,i.obs]));
+  const rows=[['Produto','Categoria','Memória','Estado','Compra','Extras','Custo total','Venda','Lucro','Data compra','Data venda','Obs']];
+  items.forEach(i=>rows.push([i.nome,i.cat,i.mem||'',i.estado,i.compra,custo(i)-(+i.compra||0),custo(i),vendido(i)?i.venda:'',vendido(i)?lucro(i):'',i.dCompra,i.dVenda,i.obs]));
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+rows.map(r=>r.map(q).join(';')).join('\n')],{type:'text/csv'}));
   a.download='brique-'+hoje()+'.csv';a.click();};
 $('q').oninput=render; $('ord').onchange=render;
+$('cat').onchange=memShow;
 $('addEx').onclick=()=>exRow();
 $('btnFoto').onclick=()=>$('foto').click();
 $('btnRmFoto').onclick=()=>{cur.foto='';setFoto()};
@@ -484,7 +490,7 @@ $('btnDel').onclick=()=>{if(confirm('Excluir este produto? Não dá para desfaze
 $('form').onsubmit=e=>{
   e.preventDefault();
   const extras=[...$('extras').querySelectorAll('.ex')].map(r=>({desc:r.children[0].value.trim(),valor:+r.children[1].value||0})).filter(x=>x.desc||x.valor);
-  const d={nome:$('nome').value.trim(),cat:$('cat').value,estado:$('estado').value,cor:cur.cor,foto:cur.foto,
+  const d={nome:$('nome').value.trim(),cat:$('cat').value,mem:COM_MEM.includes($('cat').value)?$('mem').value:'',estado:$('estado').value,cor:cur.cor,foto:cur.foto,
     compra:+$('compra').value||0,dCompra:$('dCompra').value,extras,venda:$('venda').value,dVenda:$('dVenda').value,obs:$('obs').value.trim()};
   if(editId){const i=items.find(x=>x.id===editId);Object.assign(i,d)}
   else items.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),criado:Date.now(),...d});
